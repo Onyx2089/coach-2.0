@@ -1,0 +1,119 @@
+# Projet « Foulée » — contexte pour Claude Code
+
+> Export d'une discussion avec Claude (8 décembre 2026), installé comme `CLAUDE.md` à la racine du projet.
+
+## 1. Objectif
+
+Application web perso (site + API) qui :
+
+1. récupère automatiquement les séances de course enregistrées sur une montre **Garmin** ;
+2. génère **chaque lundi matin** un compte rendu de la semaine passée grâce à l'**API Claude** (bilan, points forts, points à surveiller, programme de la semaine suivante) ;
+3. affiche tout ça dans un tableau de bord au style **cyberpunk néon**.
+
+Usage : personnel, un seul utilisateur (moi). Contexte sportif : préparation d'un premier semi-marathon (plan de 12 semaines).
+
+## 2. Décisions prises
+
+### Source des données : API personnelle Garmin (pas Strava)
+- **Garmin Connect Personal API** (lancée en octobre 2026) : accès à ses propres données Garmin Connect via une clé générée soi-même.
+  - Clé à créer sur Garmin Connect (version web) → paramètres du compte → page du jeton d'API personnel. Pas de demande ni de validation.
+  - Données d'activité (JSON et .FIT) + données santé.
+  - **Lecture seule** (pull-only) : impossible d'envoyer des séances ou des parcours vers la montre.
+  - Réservée à un usage personnel, pas à une appli multi-utilisateurs.
+- **Strava écarté** : depuis fin 2024, les conditions de l'API Strava interdisent d'utiliser les données dans des modèles d'IA, et les changements de 2026 visent explicitement les « prompts de coaching IA ».
+
+### Hébergement retenu : Vercel Hobby (décidé le 8 décembre 2026)
+- Déploiement du dépôt GitHub `Coach-2.0` sur Vercel (gratuit, usage perso non commercial).
+- Cron du lundi via **Vercel Cron** (1 exécution/jour max, fenêtre d'1 h : suffisant).
+- Base : **Supabase** (projet gratuit), accédée via **Drizzle ORM** + `postgres` → le code reste portable vers un PostgreSQL seul (Pi/VPS) si on change d'avis.
+
+### Stack
+- **Next.js** (App Router, TypeScript) : site + routes API. L'appli est à la racine du dépôt ; les maquettes sont dans `Design/maquettes/project/`.
+- **Base de données** : Supabase (PostgreSQL) + Drizzle (`src/db/schema.ts`).
+- **API Claude** : `claude-sonnet-5-5` suffit pour le compte rendu hebdo (coût : quelques centimes par mois).
+- **Cron du lundi** : Vercel Cron.
+- **Secrets** (clé Garmin, clé Claude, URL de la base) : `.env.local` en local, variables d'environnement Vercel en prod. Jamais commités.
+
+### Flux du compte rendu hebdo
+1. Lundi matin (~7 h, Europe/Paris) : un cron récupère les activités de la semaine via l'API Garmin.
+2. Stockage dans la base.
+3. Calcul des stats : volume, nombre de séances, allures, zones FC, répartition facile/intense, comparaison avec les semaines précédentes.
+4. Envoi des stats + contexte (plan, objectif) à l'API Claude.
+5. Stockage du compte rendu + envoi (mail / notification / page Notion selon les réglages).
+
+## 3. Hébergement — options étudiées
+
+| Option | Coût | Remarques |
+|---|---|---|
+| **Vercel Hobby** | Gratuit | Idéal pour Next.js. Usage perso non commercial uniquement. Crons : 1 exécution/jour max, heure non précise (fenêtre d'1 h) → OK pour un rapport hebdo. |
+| **Netlify Free** | Gratuit | Autorise l'usage commercial. Next.js via adaptateur. |
+| **Cloudflare** | Gratuit | Bande passante illimitée, mais Next.js via adaptateur (vinext/OpenNext) → plus de bricolage. |
+| **VPS OVH (VPS-1)** + Coolify | ~5–7 € HT/mois (à vérifier) | 2 vCores, 4 Go RAM, 40 Go NVMe. Coolify = déploiement façon Vercel sur son serveur (git push, HTTPS auto). Formateur (admin système, sécurité). |
+| **Hébergement web OVH « Perso »** | 2,99 € HT/mois la 1re année puis 5,99 € | **Pas adapté** : orienté PHP/WordPress, pas de serveur Node.js. |
+| **Raspberry Pi 4** (déjà possédée) | ~5–10 €/an d'électricité | Voir ci-dessous. |
+
+### Raspberry Pi 4 — recommandations
+- Next.js + PostgreSQL + cron : OK, même sur 4 Go.
+- Exposition sur Internet : **Cloudflare Tunnel** (gratuit, aucun port ouvert sur la box, HTTPS auto, IP perso cachée). Nécessite un nom de domaine géré dans Cloudflare.
+- Stockage : **SSD en USB 3** plutôt que la microSD (usure, risque de corruption de la base).
+- Sauvegardes : `pg_dump` automatique dans un cron.
+- Limite : si la box ou la Pi tombe, le site est coupé (acceptable pour un projet perso).
+
+Nom de domaine : ~10 €/an (.fr ou .com), à prendre chez OVH ou ailleurs.
+
+## 4. Écrans (maquettes)
+
+Maquettes sur le canevas Claude Design : https://claude.ai/artifact/HauTKE6oDkiCdzLdCFNEHP
+Les sources HTML des maquettes sont dans `Design/maquettes/project/` (extraites de `maquettes-foulee.zip`). Les chiffres affichés sont des données d'exemple.
+
+Nom provisoire de l'appli : **Foulée**.
+
+| Fichier | Écran | Contenu |
+|---|---|---|
+| `Main.dc.html` | Dashboard | KPI de la semaine (distance, séances, temps, allure), volume sur 8 semaines, résumé du rapport Claude, objectif semi (progression du plan), tableau des séances de la semaine, statut de la liaison Garmin + bouton de synchro. |
+| `Rapport.dc.html` | Rapports | Liste des rapports passés + rapport complet : chiffres clés, « En bref », points forts / à surveiller, programme de la semaine suivante, champ pour poser une question à Claude, boutons Régénérer / Envoyer par mail. |
+| `Historique.dc.html` | Historique | Séances filtrables par type (footing, fractionné, sortie longue), panneau de détail (stats, zones FC, avis de Claude), lien vers le détail complet. |
+| `Seance.dc.html` | Détail d'une séance | Tracé GPS, courbes allure + FC, splits km par km, analyse de Claude. |
+| `Plan.dc.html` | Plan d'entraînement | Grille 12 semaines × 7 jours (fait / prévu / manqué), semaine en cours en évidence, ajustement proposé par Claude (accepter / garder l'original), prochaine séance. |
+| `Coach.dc.html` | Coach Claude | Chat en mode terminal avec tout l'historique en contexte, raccourcis (`/allure-cible`, `/semaine`, `/compare`), mention « pas d'avis médical ». |
+| `Records.dc.html` | Records & succès | Records perso (1 km, 5 km, 10 km, plus longue sortie, meilleure semaine, série), badges hexagonaux à débloquer avec progression, filtres. |
+| `Stats.dc.html` | Stats avancées | Heatmap des jours de course façon GitHub, courbes forme / fatigue / fraîcheur, évolution de l'allure en endurance, totaux. |
+| `Carte.dc.html` | Carte des parcours | Tous les tracés superposés sur une carte sombre, parcours favoris cliquables. |
+| `Parametres.dc.html` | Config | Clé API Garmin (masquée, bouton Tester), jour/heure du rapport, canaux (mail, notification, Notion), style du rapport (coach concis / détaillé / chiffres seuls), objectif (course, date, temps visé). |
+
+Navigation (menu en haut, identique partout) : Dashboard · Plan · Rapports · Historique · Stats · Records · Carte · Coach · Config.
+
+## 5. Charte graphique — cyberpunk néon
+
+- **Fond** : `#0A0820` (bleu nuit) avec quadrillage `#1A1640` tous les 40 px.
+- **Panneaux** : fond `#0F0C2E` (~80–90 % d'opacité), bordure 1 px néon + `box-shadow` lumineux (`0 0 18px <couleur>55`).
+- **Couleurs** :
+  - cyan `#22E4FF` (accent principal, footing)
+  - rose `#FF2E97` (accent secondaire, Claude, fractionné, alertes)
+  - jaune `#FFD23F` (sortie longue, records)
+  - vert `#4ADE80` (statut connecté)
+  - violet `#B04BFF` (zone 3)
+  - texte `#E9E6FF`, texte secondaire `#B7B2E0`, bordures neutres `#3A3470`
+- **Typo** : `Orbitron` (titres, chiffres) + `Rajdhani` (texte), Google Fonts. `Share Tech Mono` pour le côté terminal du coach.
+- **Titres** : majuscules, espacement des lettres, effet glitch (`text-shadow: 3px 0 #FF2E97, -3px 0 #22E4FF`), style `RUN_LOG`, `PLAN_12S`, `DATA_LAB`…
+- **Accessibilité** : cibles cliquables ≥ 44 px, vrais `<button>` / `<a>` / `<label>`.
+
+## 6. Modèle de données — implémenté dans `src/db/schema.ts` (à valider)
+
+- `activities` : id Garmin, date, type, distance, durée, allure moyenne, FC moyenne/max, dénivelé, cadence, splits (JSON), tracé (polyline/GeoJSON), données brutes.
+- `weekly_reports` : semaine, stats calculées (JSON), texte du rapport, score, programme proposé, date de génération, statut d'envoi.
+- `training_plan` / `planned_sessions` : semaine, jour, type, distance cible, statut (fait / prévu / manqué).
+- `goals` : course, date, temps visé.
+- `settings` : clé Garmin (chiffrée), jour/heure du rapport, canaux, style du rapport.
+- `achievements` : code, nom, condition, progression, date de déblocage.
+- `coach_messages` : historique du chat avec Claude.
+
+## 7. Prochaines étapes
+
+1. ~~Choisir l'hébergement~~ → Vercel Hobby + Supabase (fait).
+2. Créer la clé API personnelle Garmin et tester un premier appel (récupérer les activités).
+3. ~~Initialiser le projet Next.js, écrire le schéma~~ (fait : `src/db/schema.ts`, migration `drizzle/0000_init.sql`). Base Supabase créée et migrée le 9 décembre 2026 (8 tables). Note : `drizzle-kit migrate` peut échouer sans message d'erreur ; vérifier les tables après coup.
+4. Route de synchro Garmin → base.
+5. Calcul des stats hebdo + prompt du compte rendu pour l'API Claude.
+6. Cron du lundi + envoi du rapport.
+7. Intégrer les écrans à partir des maquettes (commencer par Dashboard, Rapports, Config).

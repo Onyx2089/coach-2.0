@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Historique des séances</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0820}
+a{color:#22E4FF}a:hover{color:#9AF3FF}
+.grid{background-image:linear-gradient(#1A1640 1px,transparent 1px),linear-gradient(90deg,#1A1640 1px,transparent 1px);background-size:40px 40px}
+</style>
+</helmet>
+<div class="grid" style="min-height: 100vh; box-sizing: border-box; background-color: #0A0820; color: #E9E6FF; font-family: Rajdhani, sans-serif; font-size: 17px; padding: 32px 40px">
+  <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+    <header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <div style="font-family: Orbitron, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FF2E97; text-shadow: 0 0 12px #FF2E97">FOULÉE//</div>
+      <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 14px">
+        <a href="Main.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Dashboard</a>
+        <a href="Plan.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Plan</a>
+        <a href="Rapport.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Rapports</a>
+        <a href="Historique.dc.html" aria-current="page" style="color: #22E4FF; text-decoration: none; border-bottom: 2px solid #22E4FF; padding: 10px 0 4px">Historique</a>
+        <a href="Stats.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Stats</a>
+        <a href="Records.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Records</a>
+        <a href="Carte.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Carte</a>
+        <a href="Coach.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Coach</a>
+        <a href="Parametres.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Config</a>
+      </nav>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end">
+      <h1 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 40px; letter-spacing: 2px; color: #FFFFFF; text-shadow: 3px 0 #FF2E97, -3px 0 #22E4FF">ARCHIVES</h1>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap" role="group" aria-label="Filtrer par type">
+        <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+          <button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section aria-label="Liste des séances" style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{runs}}" as="r" hint-placeholder-count="7">
+          <button type="button" onClick="{{r.pick}}" style="{{r.style}}">
+            <span style="width: 74px; flex-shrink: 0; text-align: left">
+              <span style="display: block; font-weight: 700; letter-spacing: 1px">{{r.day}}</span>
+              <span style="display: block; font-size: 14px; color: #B7B2E0">{{r.date}}</span>
+            </span>
+            <span style="{{r.tag}}">{{r.type}}</span>
+            <span style="flex: 1"></span>
+            <span style="width: 84px; text-align: right; font-family: Orbitron, sans-serif; font-size: 15px; font-weight: 600">{{r.dist}}</span>
+            <span style="width: 84px; text-align: right; color: #B7B2E0">{{r.pace}}</span>
+          </button>
+        </sc-for>
+      </section>
+
+      <aside aria-label="Détail de la séance" style="flex: 1 1 320px; min-width: 0; border: 1px solid #22E4FF; box-shadow: 0 0 18px #22E4FF44, inset 0 0 18px #22E4FF18; background: #0F0C2EE6; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+        <div>
+          <div style="font-size: 14px; letter-spacing: 2px; color: #B7B2E0">{{cur.day}} {{cur.date}}</div>
+          <h2 style="margin: 4px 0 0; font-family: Orbitron, sans-serif; font-size: 20px; letter-spacing: 2px; color: #22E4FF">{{cur.type}}</h2>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div style="border: 1px solid #3A3470; padding: 10px"><div style="font-size: 13px; letter-spacing: 2px; color: #B7B2E0">DISTANCE</div><div style="font-size: 22px; font-weight: 700">{{cur.dist}}</div></div>
+          <div style="border: 1px solid #3A3470; padding: 10px"><div style="font-size: 13px; letter-spacing: 2px; color: #B7B2E0">ALLURE</div><div style="font-size: 22px; font-weight: 700">{{cur.pace}}</div></div>
+          <div style="border: 1px solid #3A3470; padding: 10px"><div style="font-size: 13px; letter-spacing: 2px; color: #B7B2E0">DURÉE</div><div style="font-size: 22px; font-weight: 700">{{cur.time}}</div></div>
+          <div style="border: 1px solid #3A3470; padding: 10px"><div style="font-size: 13px; letter-spacing: 2px; color: #B7B2E0">FC MOY.</div><div style="font-size: 22px; font-weight: 700">{{cur.hr}}</div></div>
+        </div>
+        <div>
+          <div style="font-size: 14px; letter-spacing: 2px; font-weight: 700; margin-bottom: 8px">ZONES FC</div>
+          <div role="img" aria-label="Répartition du temps par zone cardiaque" style="display: flex; height: 12px; gap: 2px">
+            <div style="width: 10%; background: #4B3FA0"></div><div style="width: 55%; background: #22E4FF; box-shadow: 0 0 8px #22E4FF"></div><div style="width: 25%; background: #B04BFF"></div><div style="width: 10%; background: #FF2E97; box-shadow: 0 0 8px #FF2E97"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: #B7B2E0"><span>Z1</span><span>Z2</span><span>Z3</span><span>Z4–5</span></div>
+        </div>
+        <div style="border-left: 3px solid #FF2E97; background: #FF2E9712; padding: 12px 14px; line-height: 1.45"><strong style="color: #FF2E97; letter-spacing: 1px">CLAUDE // </strong>{{cur.note}}</div>
+        <a href="Seance.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #22E4FF; color: #22E4FF; text-decoration: none; font-weight: 700; letter-spacing: 2px">VOIR LA SÉANCE COMPLÈTE ›</a>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: 'TOUT', sel: 0 }; }
+  renderVals() {
+    const all = [
+      ['DIM.', '06.12', 'SORTIE LONGUE', '14,0 km', '5:43 /km', '1 h 20', '148 bpm', 'Allure très stable du début à la fin, bonne gestion.'],
+      ['SAM.', '05.12', 'FOOTING', '3,2 km', '5:56 /km', '19 min', '139 bpm', 'Footing court de récupération, parfait.'],
+      ['JEU.', '03.12', 'FRACTIONNÉ', '8,0 km', '5:30 /km', '44 min', '158 bpm', 'Les 2 dernières répétitions trop rapides : garde de la marge.'],
+      ['MAR.', '01.12', 'FOOTING', '7,2 km', '5:50 /km', '42 min', '142 bpm', 'Bien tenu en zone 2.'],
+      ['DIM.', '29.11', 'SORTIE LONGUE', '13,0 km', '5:48 /km', '1 h 15', '150 bpm', 'Légère dérive cardiaque en fin de sortie.'],
+      ['JEU.', '26.11', 'FRACTIONNÉ', '7,5 km', '5:35 /km', '42 min', '156 bpm', 'Séance bien rythmée.'],
+      ['MAR.', '24.11', 'FOOTING', '6,5 km', '5:52 /km', '38 min', '141 bpm', 'RAS, bonne séance.']
+    ].map(([day, date, type, dist, pace, time, hr, note], i) => ({ i, day, date, type, dist, pace, time, hr, note }));
+    const col = { 'FOOTING': '#22E4FF', 'FRACTIONNÉ': '#FF2E97', 'SORTIE LONGUE': '#FFD23F' };
+    const list = this.state.f === 'TOUT' ? all : all.filter(r => r.type === this.state.f);
+    const filters = ['TOUT', 'FOOTING', 'FRACTIONNÉ', 'SORTIE LONGUE'].map(label => {
+      const on = this.state.f === label;
+      return { label, on: on ? 'true' : 'false', pick: () => this.setState({ f: label }),
+        style: 'min-height: 44px; padding: 0 16px; cursor: pointer; font: 700 14px Rajdhani, sans-serif; letter-spacing: 2px; border: 1px solid ' + (on ? '#22E4FF' : '#3A3470') + '; background: ' + (on ? '#22E4FF' : 'transparent') + '; color: ' + (on ? '#0A0820' : '#E9E6FF') + '; box-shadow: ' + (on ? '0 0 12px #22E4FF' : 'none') };
+    });
+    const runs = list.map(r => {
+      const on = this.state.sel === r.i;
+      return { ...r, pick: () => this.setState({ sel: r.i }),
+        tag: 'padding: 2px 10px; font-size: 13px; font-weight: 700; letter-spacing: 1px; border: 1px solid ' + col[r.type] + '; color: ' + col[r.type],
+        style: 'min-height: 60px; display: flex; align-items: center; gap: 14px; padding: 10px 16px; cursor: pointer; font: 17px Rajdhani, sans-serif; color: #E9E6FF; background: #0F0C2ECC; border: 1px solid ' + (on ? '#FF2E97' : '#3A3470') + '; box-shadow: ' + (on ? '0 0 14px #FF2E9766' : 'none') };
+    });
+    return { filters, runs, cur: all[this.state.sel] };
+  }
+}
+</script>
+</body>
+</html>

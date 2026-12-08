@@ -1,0 +1,223 @@
+// Schéma de la base Foulée (Supabase / PostgreSQL, via Drizzle).
+// Appli mono-utilisateur : pas de table users, `settings` et `goals` ont une ligne active.
+// RLS activée sur toutes les tables, sans policy : l'API REST publique de Supabase (clé anon)
+// ne voit rien ; l'appli passe par Postgres avec le rôle propriétaire, non soumis à la RLS.
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  real,
+  serial,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+export const runType = pgEnum("run_type", [
+  "footing",
+  "fractionne",
+  "sortie_longue",
+  "course",
+  "autre",
+]);
+
+export const sessionStatus = pgEnum("session_status", [
+  "prevu",
+  "fait",
+  "manque",
+]);
+
+export const reportStyle = pgEnum("report_style", [
+  "concis",
+  "detaille",
+  "chiffres",
+]);
+
+export const sendStatus = pgEnum("send_status", [
+  "en_attente",
+  "envoye",
+  "echec",
+]);
+
+export const coachRole = pgEnum("coach_role", ["user", "assistant"]);
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date()),
+};
+
+/** Séances récupérées depuis l'API personnelle Garmin. */
+export const activities = pgTable(
+  "activities",
+  {
+    id: serial("id").primaryKey(),
+    garminId: text("garmin_id").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    type: runType("type").notNull().default("autre"),
+    name: text("name"),
+    distanceM: real("distance_m").notNull(),
+    durationS: integer("duration_s").notNull(),
+    /** Allure moyenne en secondes par km. */
+    avgPaceSPerKm: real("avg_pace_s_per_km"),
+    avgHr: smallint("avg_hr"),
+    maxHr: smallint("max_hr"),
+    elevationGainM: real("elevation_gain_m"),
+    avgCadence: smallint("avg_cadence"),
+    /** Splits km par km : [{ km, durationS, avgHr, elevationM }]. */
+    splits: jsonb("splits"),
+    /** Temps passé par zone FC (secondes) : { z1, z2, z3, z4, z5 }. */
+    hrZones: jsonb("hr_zones"),
+    /** Tracé GPS encodé (polyline). */
+    polyline: text("polyline"),
+    /** Réponse brute de l'API Garmin, pour pouvoir recalculer plus tard. */
+    raw: jsonb("raw"),
+    /** Courte analyse de la séance par Claude. */
+    claudeNote: text("claude_note"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("activities_garmin_id_idx").on(t.garminId),
+    index("activities_started_at_idx").on(t.startedAt),
+  ],
+).enableRLS();
+
+/** Comptes rendus hebdomadaires générés par Claude. */
+export const weeklyReports = pgTable(
+  "weekly_reports",
+  {
+    id: serial("id").primaryKey(),
+    /** Lundi de la semaine couverte. */
+    weekStart: date("week_start").notNull(),
+    /** Stats calculées envoyées à Claude (volume, allures, zones, comparaisons…). */
+    stats: jsonb("stats").notNull(),
+    summary: text("summary"),
+    /** Rapport complet (Markdown). */
+    body: text("body").notNull(),
+    strengths: jsonb("strengths").$type<string[]>(),
+    watchouts: jsonb("watchouts").$type<string[]>(),
+    /** Programme proposé pour la semaine suivante. */
+    nextWeekPlan: jsonb("next_week_plan"),
+    score: smallint("score"),
+    model: text("model").notNull(),
+    style: reportStyle("style").notNull(),
+    generatedAt: timestamp("generated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    sendStatus: sendStatus("send_status").notNull().default("en_attente"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("weekly_reports_week_start_idx").on(t.weekStart)],
+).enableRLS();
+
+/** Objectif de course (ex. premier semi-marathon). */
+export const goals = pgTable("goals", {
+  id: serial("id").primaryKey(),
+  race: text("race").notNull(),
+  raceDate: date("race_date").notNull(),
+  distanceM: real("distance_m").notNull(),
+  targetTimeS: integer("target_time_s"),
+  active: boolean("active").notNull().default(true),
+  ...timestamps,
+}).enableRLS();
+
+/** Plan d'entraînement (12 semaines pour le semi). */
+export const trainingPlans = pgTable("training_plans", {
+  id: serial("id").primaryKey(),
+  goalId: integer("goal_id").references(() => goals.id, {
+    onDelete: "set null",
+  }),
+  name: text("name").notNull(),
+  startDate: date("start_date").notNull(),
+  weeks: smallint("weeks").notNull().default(12),
+  active: boolean("active").notNull().default(true),
+  ...timestamps,
+}).enableRLS();
+
+/** Séances prévues du plan (grille semaines × jours). */
+export const plannedSessions = pgTable(
+  "planned_sessions",
+  {
+    id: serial("id").primaryKey(),
+    planId: integer("plan_id")
+      .notNull()
+      .references(() => trainingPlans.id, { onDelete: "cascade" }),
+    week: smallint("week").notNull(),
+    /** 1 = lundi … 7 = dimanche. */
+    dayOfWeek: smallint("day_of_week").notNull(),
+    type: runType("type").notNull(),
+    targetDistanceM: real("target_distance_m"),
+    description: text("description"),
+    status: sessionStatus("status").notNull().default("prevu"),
+    activityId: integer("activity_id").references(() => activities.id, {
+      onDelete: "set null",
+    }),
+    /** Ajustement proposé par Claude, en attente d'acceptation. */
+    proposedChange: jsonb("proposed_change"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("planned_sessions_slot_idx").on(t.planId, t.week, t.dayOfWeek),
+  ],
+).enableRLS();
+
+/** Réglages (une seule ligne). */
+export const settings = pgTable("settings", {
+  id: smallint("id").primaryKey().default(1),
+  /** Clé API Garmin chiffrée (AES-GCM, clé dans ENCRYPTION_KEY). */
+  garminApiKeyEnc: text("garmin_api_key_enc"),
+  garminLastSyncAt: timestamp("garmin_last_sync_at", { withTimezone: true }),
+  /** 1 = lundi … 7 = dimanche. */
+  reportDay: smallint("report_day").notNull().default(1),
+  reportHour: smallint("report_hour").notNull().default(7),
+  timezone: text("timezone").notNull().default("Europe/Paris"),
+  channelEmail: boolean("channel_email").notNull().default(true),
+  channelNotification: boolean("channel_notification").notNull().default(false),
+  channelNotion: boolean("channel_notion").notNull().default(false),
+  reportStyle: reportStyle("report_style").notNull().default("concis"),
+  ...timestamps,
+}).enableRLS();
+
+/** Records & succès (badges). */
+export const achievements = pgTable(
+  "achievements",
+  {
+    id: serial("id").primaryKey(),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    description: text("description"),
+    /** Condition de déblocage, interprétée par le code. */
+    condition: jsonb("condition").notNull(),
+    /** Progression entre 0 et 1. */
+    progress: real("progress").notNull().default(0),
+    unlockedAt: timestamp("unlocked_at", { withTimezone: true }),
+    activityId: integer("activity_id").references(() => activities.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("achievements_code_idx").on(t.code)],
+).enableRLS();
+
+/** Historique du chat « Coach Claude ». */
+export const coachMessages = pgTable(
+  "coach_messages",
+  {
+    id: serial("id").primaryKey(),
+    role: coachRole("role").notNull(),
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [index("coach_messages_created_at_idx").on(t.createdAt)],
+).enableRLS();

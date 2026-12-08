@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Paramètres et connexion Garmin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0820}
+a{color:#22E4FF}a:hover{color:#9AF3FF}
+.grid{background-image:linear-gradient(#1A1640 1px,transparent 1px),linear-gradient(90deg,#1A1640 1px,transparent 1px);background-size:40px 40px}
+label{font-size:14px;font-weight:700;letter-spacing:2px;color:#B7B2E0}
+</style>
+</helmet>
+<div class="grid" style="min-height: 100vh; box-sizing: border-box; background-color: #0A0820; color: #E9E6FF; font-family: Rajdhani, sans-serif; font-size: 17px; padding: 32px 40px">
+  <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+    <header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <div style="font-family: Orbitron, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FF2E97; text-shadow: 0 0 12px #FF2E97">FOULÉE//</div>
+      <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 14px">
+        <a href="Main.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Dashboard</a>
+        <a href="Plan.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Plan</a>
+        <a href="Rapport.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Rapports</a>
+        <a href="Historique.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Historique</a>
+        <a href="Stats.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Stats</a>
+        <a href="Records.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Records</a>
+        <a href="Carte.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Carte</a>
+        <a href="Coach.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Coach</a>
+        <a href="Parametres.dc.html" aria-current="page" style="color: #22E4FF; text-decoration: none; border-bottom: 2px solid #22E4FF; padding: 10px 0 4px">Config</a>
+      </nav>
+    </header>
+
+    <div style="max-width: 780px; display: flex; flex-direction: column; gap: 20px">
+      <h1 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 40px; letter-spacing: 2px; color: #FFFFFF; text-shadow: 3px 0 #FF2E97, -3px 0 #22E4FF">CONFIG</h1>
+
+      <section style="border: 1px solid #22E4FF; box-shadow: 0 0 16px #22E4FF44; background: #0F0C2EE6; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <h2 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 16px; letter-spacing: 3px; color: #22E4FF">GARMIN // LIAISON</h2>
+          <span style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid #4ADE80; color: #4ADE80; font-size: 14px; font-weight: 700; letter-spacing: 2px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 8px #4ADE80"></span>CONNECTÉ</span>
+        </div>
+        <p style="margin: 0; line-height: 1.5; color: #B7B2E0">Crée ta clé dans Garmin Connect (version web) : Paramètres › Personal API Key. Elle est stockée chiffrée côté serveur.</p>
+        <label for="key">CLÉ API PERSONNELLE</label>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <input id="key" type="password" value="xxxxxxxxxxxxxxxx" style="flex: 1 1 260px; min-height: 44px; padding: 0 14px; border: 1px solid #3A3470; background: #0A0820; color: #E9E6FF; font: 17px Rajdhani, sans-serif">
+          <button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #22E4FF; background: transparent; color: #22E4FF; font: 700 14px Rajdhani, sans-serif; letter-spacing: 2px; cursor: pointer">TESTER</button>
+        </div>
+        <div style="font-size: 15px; color: #B7B2E0">Dernière synchro : aujourd'hui, 17:12 · 42 activités importées</div>
+      </section>
+
+      <section style="border: 1px solid #FF2E97; box-shadow: 0 0 16px #FF2E9744; background: #0F0C2EE6; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 16px; letter-spacing: 3px; color: #FF2E97">RAPPORT // PLANIFICATION</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="jour">JOUR D'ENVOI</label>
+            <select id="jour" style="min-height: 44px; padding: 0 12px; border: 1px solid #3A3470; background: #0A0820; color: #E9E6FF; font: 17px Rajdhani, sans-serif"><option>Lundi</option><option>Dimanche soir</option></select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="heure">HEURE</label>
+            <input id="heure" type="time" value="07:00" style="min-height: 44px; padding: 0 12px; border: 1px solid #3A3470; background: #0A0820; color: #E9E6FF; font: 17px Rajdhani, sans-serif; color-scheme: dark">
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; font-weight: 700; letter-spacing: 2px; color: #B7B2E0">CANAUX</span>
+          <sc-for list="{{channels}}" as="c" hint-placeholder-count="3">
+            <button type="button" role="switch" aria-checked="{{c.on}}" onClick="{{c.toggle}}" style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border: 1px solid #3A3470; background: #0A0820; cursor: pointer; font: 17px Rajdhani, sans-serif; color: #E9E6FF">
+              <span>{{c.label}}</span>
+              <span style="{{c.track}}"><span style="width: 18px; height: 18px; background: #0A0820"></span></span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="ton">STYLE DU RAPPORT</label>
+          <select id="ton" style="min-height: 44px; padding: 0 12px; border: 1px solid #3A3470; background: #0A0820; color: #E9E6FF; font: 17px Rajdhani, sans-serif"><option>Coach bienveillant et concis</option><option>Détaillé et technique</option><option>Juste les chiffres</option></select>
+        </div>
+      </section>
+
+      <section style="border: 1px solid #3A3470; background: #0F0C2EE6; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 16px; letter-spacing: 3px; color: #22E4FF">MISSION // OBJECTIF</h2>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="course">COURSE</label><input id="course" value="Semi-marathon" style="min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid #3A3470; background: #0A0820; color: #E9E6FF; font: 17px Rajdhani, sans-serif"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="date">DATE</label><input id="date" type="date" style="min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid #3A3470; background: #0A0820; color: #E9E6FF; font: 17px Rajdhani, sans-serif; color-scheme: dark"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label for="temps">TEMPS VISÉ</label><input id="temps" placeholder="ex. 1:55:00" style="min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid #3A3470; background: #0A0820; color: #E9E6FF; font: 17px Rajdhani, sans-serif"></div>
+        </div>
+      </section>
+
+      <div style="display: flex; justify-content: flex-end">
+        <button type="button" style="min-height: 48px; padding: 0 28px; border: 0; background: #FF2E97; color: #0A0820; font: 700 16px Rajdhani, sans-serif; letter-spacing: 3px; box-shadow: 0 0 16px #FF2E97; cursor: pointer">ENREGISTRER</button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1260}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mail: true, push: true, notion: false }; }
+  renderVals() {
+    const channels = [['mail', 'E-mail'], ['push', 'Notification sur le téléphone'], ['notion', 'Page Notion']].map(([k, label]) => {
+      const on = this.state[k];
+      return { label, on: on ? 'true' : 'false', toggle: () => this.setState({ [k]: !on }),
+        track: 'width: 46px; height: 26px; padding: 4px; box-sizing: border-box; display: flex; border: 1px solid ' + (on ? '#22E4FF' : '#3A3470') + '; background: ' + (on ? '#22E4FF' : '#1A1640') + '; box-shadow: ' + (on ? '0 0 10px #22E4FF' : 'none') + '; justify-content: ' + (on ? 'flex-end' : 'flex-start') };
+    });
+    return { channels };
+  }
+}
+</script>
+</body>
+</html>

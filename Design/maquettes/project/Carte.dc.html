@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carte des parcours</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0820}
+a{color:#22E4FF}a:hover{color:#9AF3FF}
+.grid{background-image:linear-gradient(#1A1640 1px,transparent 1px),linear-gradient(90deg,#1A1640 1px,transparent 1px);background-size:40px 40px}
+</style>
+</helmet>
+<div class="grid" style="min-height: 100vh; box-sizing: border-box; background-color: #0A0820; color: #E9E6FF; font-family: Rajdhani, sans-serif; font-size: 17px; padding: 32px 40px">
+  <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+    <header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <div style="font-family: Orbitron, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FF2E97; text-shadow: 0 0 12px #FF2E97">FOULÉE//</div>
+      <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 14px">
+        <a href="Main.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Dashboard</a>
+        <a href="Plan.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Plan</a>
+        <a href="Rapport.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Rapports</a>
+        <a href="Historique.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Historique</a>
+        <a href="Stats.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Stats</a>
+        <a href="Records.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Records</a>
+        <a href="Carte.dc.html" aria-current="page" style="color: #22E4FF; text-decoration: none; border-bottom: 2px solid #22E4FF; padding: 10px 0 4px">Carte</a>
+        <a href="Coach.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Coach</a>
+        <a href="Parametres.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Config</a>
+      </nav>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between">
+      <h1 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 40px; letter-spacing: 2px; color: #FFFFFF; text-shadow: 3px 0 #FF2E97, -3px 0 #22E4FF">GRID_MAP</h1>
+      <div style="font-weight: 700; letter-spacing: 2px; color: #B7B2E0">42 TRACÉS · 612 KM · ILLUSTRATION</div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+      <section aria-label="Carte" style="flex: 999 1 600px; min-width: 0; position: relative; border: 1px solid #22E4FF; box-shadow: 0 0 20px #22E4FF44; background: #05040F; overflow: hidden">
+        <svg viewBox="0 0 720 520" style="width: 100%; height: auto; display: block" role="img" aria-label="Carte sombre avec les tracés superposés de toutes les sorties">
+          <g stroke="#15123A" stroke-width="6" fill="none">
+            <path d="M0 120 L720 90"></path><path d="M0 260 L720 280"></path><path d="M0 420 L720 400"></path>
+            <path d="M140 0 L120 520"></path><path d="M330 0 L360 520"></path><path d="M560 0 L540 520"></path>
+            <path d="M0 0 L720 520"></path>
+          </g>
+          <path d="M420 300 C 470 260, 520 300, 560 340 C 600 380, 640 360, 680 330 L 700 420 C 620 470, 520 470, 440 420 Z" fill="#0E2A2A" opacity="0.7"></path>
+          <text x="560" y="440" fill="#3E7F80" font-family="Rajdhani" font-size="14" letter-spacing="2">PARC</text>
+          <sc-for list="{{routes}}" as="r" hint-placeholder-count="6">
+            <path d="{{r.d}}" fill="none" stroke="{{r.c}}" stroke-width="{{r.w}}" stroke-linejoin="round" stroke-linecap="round" opacity="{{r.o}}"></path>
+          </sc-for>
+          <circle cx="330" cy="270" r="9" fill="#FFD23F"></circle>
+          <circle cx="330" cy="270" r="18" fill="none" stroke="#FFD23F" opacity="0.5"></circle>
+          <text x="348" y="262" fill="#FFD23F" font-family="Rajdhani" font-weight="700" font-size="15" letter-spacing="2">BASE</text>
+        </svg>
+        <div style="position: absolute; left: 16px; bottom: 14px; display: flex; gap: 8px; align-items: center; font-size: 13px; color: #B7B2E0; background: #0A0820CC; padding: 6px 10px; border: 1px solid #3A3470">
+          PASSAGES <span style="width: 18px; height: 4px; background: #22E4FF55"></span><span style="width: 18px; height: 4px; background: #22E4FF"></span><span style="width: 18px; height: 4px; background: #FF2E97"></span> FRÉQUENT
+        </div>
+        <div style="position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 6px">
+          <button type="button" aria-label="Zoomer" style="width: 44px; height: 44px; border: 1px solid #22E4FF; background: #0A0820; color: #22E4FF; font: 700 22px Rajdhani, sans-serif; cursor: pointer">+</button>
+          <button type="button" aria-label="Dézoomer" style="width: 44px; height: 44px; border: 1px solid #22E4FF; background: #0A0820; color: #22E4FF; font: 700 22px Rajdhani, sans-serif; cursor: pointer">−</button>
+        </div>
+      </section>
+
+      <aside style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 15px; letter-spacing: 3px; color: #FF2E97">PARCOURS FAVORIS</h2>
+        <sc-for list="{{favs}}" as="f" hint-placeholder-count="4">
+          <button type="button" onClick="{{f.pick}}" style="{{f.style}}">
+            <span style="{{f.dot}}"></span>
+            <span style="flex: 1; text-align: left">
+              <span style="display: block; font-weight: 700; font-size: 17px">{{f.n}}</span>
+              <span style="display: block; font-size: 14px; color: #B7B2E0">{{f.d}}</span>
+            </span>
+            <span style="font-family: Orbitron, sans-serif; font-size: 15px">{{f.x}}</span>
+          </button>
+        </sc-for>
+        <div style="border-left: 3px solid #22E4FF; background: #22E4FF10; padding: 12px 14px; line-height: 1.45; font-size: 16px"><strong style="color: #22E4FF; letter-spacing: 1px">CLAUDE // </strong>Ta boucle du parc est la plus plate : idéale pour tes séances de fractionné.</div>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 0 }; }
+  renderVals() {
+    const defs = [
+      ['Boucle du parc', '5,2 km · plat', '×14', 'M330 270 L420 300 C470 260 520 300 560 340 C600 380 640 360 680 330 L700 420 C620 470 520 470 440 420 L360 330 Z', '#FF2E97'],
+      ['Aller-retour canal', '8,0 km', '×11', 'M330 270 L340 120 L350 40 L360 20 L350 40 L340 120 Z', '#22E4FF'],
+      ['Grande boucle ouest', '14,0 km', '×5', 'M330 270 L140 260 L120 420 L60 460 L40 300 L80 120 L140 110 L330 100 Z', '#22E4FF'],
+      ['Tour du quartier', '3,2 km', '×12', 'M330 270 L360 400 L540 400 L560 280 Z', '#B04BFF']
+    ];
+    const routes = defs.map(([, , , d, c], i) => ({ d, c, w: this.state.sel === i ? 5 : 3, o: this.state.sel === i ? 1 : 0.55 }));
+    const favs = defs.map(([n, d, x, , c], i) => {
+      const on = this.state.sel === i;
+      return { n, d, x, pick: () => this.setState({ sel: i }),
+        dot: 'width: 12px; height: 12px; flex-shrink: 0; background: ' + c + '; box-shadow: 0 0 8px ' + c,
+        style: 'min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; font-family: Rajdhani, sans-serif; color: #E9E6FF; background: #0F0C2ECC; border: 1px solid ' + (on ? '#FF2E97' : '#3A3470') + '; box-shadow: ' + (on ? '0 0 12px #FF2E9766' : 'none') };
+    });
+    return { routes, favs };
+  }
+}
+</script>
+</body>
+</html>

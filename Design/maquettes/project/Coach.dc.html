@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Coach Claude</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+body{margin:0;background:#0A0820}
+a{color:#22E4FF}a:hover{color:#9AF3FF}
+.grid{background-image:linear-gradient(#1A1640 1px,transparent 1px),linear-gradient(90deg,#1A1640 1px,transparent 1px);background-size:40px 40px}
+@keyframes blink{50%{opacity:0}}
+.cur{animation:blink 1s steps(1) infinite}
+</style>
+</helmet>
+<div class="grid" style="min-height: 100vh; box-sizing: border-box; background-color: #0A0820; color: #E9E6FF; font-family: Rajdhani, sans-serif; font-size: 17px; padding: 32px 40px">
+  <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+    <header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <div style="font-family: Orbitron, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FF2E97; text-shadow: 0 0 12px #FF2E97">FOULÉE//</div>
+      <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 14px">
+        <a href="Main.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Dashboard</a>
+        <a href="Plan.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Plan</a>
+        <a href="Rapport.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Rapports</a>
+        <a href="Historique.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Historique</a>
+        <a href="Stats.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Stats</a>
+        <a href="Records.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Records</a>
+        <a href="Carte.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Carte</a>
+        <a href="Coach.dc.html" aria-current="page" style="color: #22E4FF; text-decoration: none; border-bottom: 2px solid #22E4FF; padding: 10px 0 4px">Coach</a>
+        <a href="Parametres.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Config</a>
+      </nav>
+    </header>
+
+    <h1 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 40px; letter-spacing: 2px; color: #FFFFFF; text-shadow: 3px 0 #FF2E97, -3px 0 #22E4FF">COACH_TERMINAL</h1>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+      <section aria-label="Conversation" style="flex: 999 1 560px; min-width: 0; border: 1px solid #22E4FF; box-shadow: 0 0 18px #22E4FF44, inset 0 0 18px #22E4FF14; background: #070618; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #1E3A5A; font-family: 'Share Tech Mono', monospace; font-size: 14px; color: #B7B2E0">
+          <span style="width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 8px #4ADE80"></span>claude-sonnet · contexte : 42 séances + plan + objectif
+        </div>
+        <div style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+          <div style="align-self: flex-end; max-width: 75%; border: 1px solid #FF2E97; background: #FF2E9714; padding: 12px 14px">
+            <div style="font-size: 13px; letter-spacing: 2px; color: #FF2E97; font-weight: 700">ARTHUR</div>
+            <div style="margin-top: 4px">J'ai des courbatures aux mollets depuis la sortie longue. Je peux faire mon footing de mardi ?</div>
+          </div>
+          <div style="max-width: 80%; border: 1px solid #22E4FF; background: #22E4FF10; padding: 12px 14px">
+            <div style="font-size: 13px; letter-spacing: 2px; color: #22E4FF; font-weight: 700">CLAUDE</div>
+            <div style="margin-top: 4px; line-height: 1.5">Des courbatures légères après 14 km, c'est normal. Tu peux garder le footing de mardi en le raccourcissant à 6 km, très lent (au-dessus de 6:00 /km). Si la douleur est vive ou localisée, remplace-le par du repos.</div>
+          </div>
+          <div style="align-self: flex-end; max-width: 75%; border: 1px solid #FF2E97; background: #FF2E9714; padding: 12px 14px">
+            <div style="font-size: 13px; letter-spacing: 2px; color: #FF2E97; font-weight: 700">ARTHUR</div>
+            <div style="margin-top: 4px">Et je suis sur la bonne trajectoire pour mon temps visé ?</div>
+          </div>
+          <div style="max-width: 80%; border: 1px solid #22E4FF; background: #22E4FF10; padding: 12px 14px">
+            <div style="font-size: 13px; letter-spacing: 2px; color: #22E4FF; font-weight: 700">CLAUDE</div>
+            <div style="margin-top: 4px; font-family: 'Share Tech Mono', monospace; font-size: 15px; color: #B7B2E0">analyse de 6 semaines en cours<span class="cur" style="display: inline-block; width: 9px; height: 16px; margin-left: 4px; vertical-align: -2px; background: #22E4FF"></span></div>
+          </div>
+        </div>
+        <form style="display: flex; gap: 10px; padding: 14px 16px; border-top: 1px solid #1E3A5A">
+          <label for="msg" style="position: absolute; left: -9999px">Message pour Claude</label>
+          <span style="font-family: 'Share Tech Mono', monospace; color: #FF2E97; align-self: center">&gt;</span>
+          <input id="msg" placeholder="Pose ta question au coach…" style="flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #3A3470; background: #0A0820; color: #E9E6FF; font: 17px Rajdhani, sans-serif">
+          <button type="button" style="min-height: 44px; padding: 0 18px; border: 0; background: #22E4FF; color: #0A0820; font: 700 14px Rajdhani, sans-serif; letter-spacing: 2px; box-shadow: 0 0 12px #22E4FF; cursor: pointer">ENVOYER</button>
+        </form>
+      </section>
+
+      <aside style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section style="border: 1px solid #3A3470; background: #0F0C2ECC; padding: 16px 18px">
+          <h2 style="margin: 0 0 10px; font-family: Orbitron, sans-serif; font-size: 14px; letter-spacing: 3px; color: #22E4FF">CONTEXTE CHARGÉ</h2>
+          <div style="display: flex; flex-direction: column; gap: 6px; font-size: 16px">
+            <div><span style="color: #4ADE80">●</span> 42 séances Garmin</div>
+            <div><span style="color: #4ADE80">●</span> Plan 12 semaines (S7)</div>
+            <div><span style="color: #4ADE80">●</span> Objectif semi-marathon</div>
+            <div><span style="color: #4ADE80">●</span> 6 derniers rapports</div>
+          </div>
+        </section>
+        <section style="border: 1px solid #3A3470; background: #0F0C2ECC; padding: 16px 18px">
+          <h2 style="margin: 0 0 10px; font-family: Orbitron, sans-serif; font-size: 14px; letter-spacing: 3px; color: #FF2E97">RACCOURCIS</h2>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <button type="button" style="min-height: 44px; text-align: left; padding: 0 12px; border: 1px solid #FF2E97; background: transparent; color: #E9E6FF; font: 600 16px Rajdhani, sans-serif; cursor: pointer">/allure-cible — mon allure de course</button>
+            <button type="button" style="min-height: 44px; text-align: left; padding: 0 12px; border: 1px solid #FF2E97; background: transparent; color: #E9E6FF; font: 600 16px Rajdhani, sans-serif; cursor: pointer">/semaine — adapter ma semaine</button>
+            <button type="button" style="min-height: 44px; text-align: left; padding: 0 12px; border: 1px solid #FF2E97; background: transparent; color: #E9E6FF; font: 600 16px Rajdhani, sans-serif; cursor: pointer">/compare — moi vs il y a 1 mois</button>
+          </div>
+        </section>
+        <p style="margin: 0; font-size: 14px; color: #B7B2E0; line-height: 1.4">Le coach donne des conseils d'entraînement, pas d'avis médical : en cas de douleur persistante, consulte un professionnel.</p>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

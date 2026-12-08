@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Détail d'une séance</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0820}
+a{color:#22E4FF}a:hover{color:#9AF3FF}
+.grid{background-image:linear-gradient(#1A1640 1px,transparent 1px),linear-gradient(90deg,#1A1640 1px,transparent 1px);background-size:40px 40px}
+</style>
+</helmet>
+<div class="grid" style="min-height: 100vh; box-sizing: border-box; background-color: #0A0820; color: #E9E6FF; font-family: Rajdhani, sans-serif; font-size: 17px; padding: 32px 40px">
+  <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+    <header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <div style="font-family: Orbitron, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FF2E97; text-shadow: 0 0 12px #FF2E97">FOULÉE//</div>
+      <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 14px">
+        <a href="Main.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Dashboard</a>
+        <a href="Plan.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Plan</a>
+        <a href="Rapport.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Rapports</a>
+        <a href="Historique.dc.html" aria-current="page" style="color: #22E4FF; text-decoration: none; border-bottom: 2px solid #22E4FF; padding: 10px 0 4px">Historique</a>
+        <a href="Stats.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Stats</a>
+        <a href="Records.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Records</a>
+        <a href="Carte.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Carte</a>
+        <a href="Coach.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Coach</a>
+        <a href="Parametres.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Config</a>
+      </nav>
+    </header>
+
+    <div>
+      <a href="Historique.dc.html" style="font-weight: 700; letter-spacing: 2px; font-size: 14px; text-decoration: none">‹ RETOUR AUX ARCHIVES</a>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; margin-top: 8px">
+        <h1 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 36px; letter-spacing: 2px; color: #FFFFFF; text-shadow: 3px 0 #FF2E97, -3px 0 #22E4FF">SORTIE LONGUE</h1>
+        <span style="padding: 2px 10px; border: 1px solid #FFD23F; color: #FFD23F; font-weight: 700; letter-spacing: 1px; font-size: 14px">DIM. 06.12 · 09:12</span>
+        <span style="color: #B7B2E0; font-size: 15px">Données d'exemple</span>
+      </div>
+    </div>
+
+    <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="6">
+        <div style="border: 1px solid #3A3470; background: #0F0C2ECC; padding: 14px">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #B7B2E0">{{k.l}}</div>
+          <div style="font-family: Orbitron, sans-serif; font-size: 22px; font-weight: 800; margin-top: 4px">{{k.v}}</div>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px">
+      <section style="flex: 1 1 420px; min-width: 0; border: 1px solid #22E4FF; box-shadow: 0 0 18px #22E4FF44; background: #070618; padding: 18px">
+        <h2 style="margin: 0 0 10px; font-family: Orbitron, sans-serif; font-size: 15px; letter-spacing: 3px; color: #22E4FF">TRACÉ GPS</h2>
+        <svg viewBox="0 0 480 300" style="width: 100%; height: auto; display: block" role="img" aria-label="Tracé GPS de la sortie (illustration)">
+          <path d="M40 250 L80 210 L130 220 L170 170 L160 120 L210 90 L270 100 L320 60 L380 80 L420 130 L400 180 L340 200 L300 240 L240 250 L180 270 L110 265 Z" fill="none" stroke="#22E4FF" stroke-width="4" stroke-linejoin="round" opacity="0.35"></path>
+          <path d="M40 250 L80 210 L130 220 L170 170 L160 120 L210 90 L270 100 L320 60 L380 80 L420 130 L400 180 L340 200 L300 240 L240 250 L180 270 L110 265 Z" fill="none" stroke="#22E4FF" stroke-width="2" stroke-linejoin="round"></path>
+          <circle cx="40" cy="250" r="7" fill="#4ADE80"></circle>
+          <circle cx="110" cy="265" r="7" fill="#FF2E97"></circle>
+          <text x="54" y="245" fill="#B7B2E0" font-family="Rajdhani" font-size="14">DÉPART</text>
+          <text x="124" y="285" fill="#B7B2E0" font-family="Rajdhani" font-size="14">ARRIVÉE</text>
+        </svg>
+        <div style="font-size: 14px; color: #B7B2E0; margin-top: 6px">La vraie carte (fond sombre) viendra des coordonnées GPS du fichier .FIT.</div>
+      </section>
+
+      <section style="flex: 1 1 420px; min-width: 0; border: 1px solid #FF2E97; box-shadow: 0 0 18px #FF2E9744; background: #0F0C2ECC; padding: 18px">
+        <h2 style="margin: 0 0 10px; font-family: Orbitron, sans-serif; font-size: 15px; letter-spacing: 3px; color: #FF2E97">ALLURE &amp; FC</h2>
+        <svg viewBox="0 0 480 220" style="width: 100%; height: auto; display: block" role="img" aria-label="Courbes d'allure et de fréquence cardiaque sur la sortie">
+          <line x1="0" y1="55" x2="480" y2="55" stroke="#1A1640"></line><line x1="0" y1="110" x2="480" y2="110" stroke="#1A1640"></line><line x1="0" y1="165" x2="480" y2="165" stroke="#1A1640"></line>
+          <polyline points="{{paceLine}}" fill="none" stroke="#22E4FF" stroke-width="2.5"></polyline>
+          <polyline points="{{hrLine}}" fill="none" stroke="#FF2E97" stroke-width="2.5"></polyline>
+        </svg>
+        <div style="display: flex; gap: 20px; font-size: 14px; margin-top: 6px">
+          <span><span style="display: inline-block; width: 14px; height: 3px; background: #22E4FF; vertical-align: middle"></span> Allure (min/km)</span>
+          <span><span style="display: inline-block; width: 14px; height: 3px; background: #FF2E97; vertical-align: middle"></span> FC (bpm)</span>
+        </div>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section style="flex: 2 1 460px; min-width: 0; border: 1px solid #3A3470; background: #0F0C2ECC; padding: 18px">
+        <h2 style="margin: 0 0 10px; font-family: Orbitron, sans-serif; font-size: 15px; letter-spacing: 3px; color: #22E4FF">SPLITS // KM PAR KM</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px">
+          <sc-for list="{{splits}}" as="s" hint-placeholder-count="14">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 15px">
+              <span style="width: 34px; color: #B7B2E0">{{s.km}}</span>
+              <span style="flex: 1; height: 8px; background: #1A1640"><span style="{{s.bar}}"></span></span>
+              <span style="width: 44px; text-align: right; font-weight: 700">{{s.pace}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="flex: 1 1 300px; min-width: 0; border-left: 3px solid #FF2E97; background: #FF2E9712; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 15px; letter-spacing: 3px; color: #FF2E97">CLAUDE // ANALYSE</h2>
+        <p style="margin: 0; line-height: 1.5">Allure très régulière (écart de 9 s/km entre ton km le plus lent et le plus rapide). FC stable autour de 148 : aucune dérive, l'endurance de base est solide.</p>
+        <p style="margin: 0; line-height: 1.5">Prochaine étape : 16 km au même rythme.</p>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const kpis = [['DISTANCE', '14,0 KM'], ['DURÉE', '1:20:02'], ['ALLURE', '5:43'], ['FC MOY.', '148'], ['DÉNIVELÉ', '+86 M'], ['CADENCE', '168 PPM']].map(([l, v]) => ({ l, v }));
+    const p = [348, 343, 341, 342, 345, 344, 340, 343, 342, 346, 344, 341, 339, 344];
+    const splits = p.map((s, i) => {
+      const w = Math.round(100 - (s - 330) * 3.5);
+      return { km: 'KM' + (i + 1), pace: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'),
+        bar: 'display: block; height: 100%; width: ' + w + '%; background: ' + (s <= 341 ? '#FF2E97' : '#22E4FF') };
+    });
+    const n = 30;
+    const pts = (f) => Array.from({ length: n }, (_, i) => (i * 480 / (n - 1)).toFixed(0) + ',' + f(i).toFixed(0)).join(' ');
+    const paceLine = pts(i => 110 + 12 * Math.sin(i / 2.2) + (i % 4 === 0 ? 6 : 0));
+    const hrLine = pts(i => 150 - Math.min(i, 6) * 9 + 5 * Math.sin(i / 1.7));
+    return { kpis, splits, paceLine, hrLine };
+  }
+}
+</script>
+</body>
+</html>

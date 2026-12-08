@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compte rendu hebdo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0820}
+a{color:#22E4FF}a:hover{color:#9AF3FF}
+.grid{background-image:linear-gradient(#1A1640 1px,transparent 1px),linear-gradient(90deg,#1A1640 1px,transparent 1px);background-size:40px 40px}
+</style>
+</helmet>
+<div class="grid" style="min-height: 100vh; box-sizing: border-box; background-color: #0A0820; color: #E9E6FF; font-family: Rajdhani, sans-serif; font-size: 17px; padding: 32px 40px">
+  <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+    <header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <div style="font-family: Orbitron, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FF2E97; text-shadow: 0 0 12px #FF2E97">FOULÉE//</div>
+      <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 14px">
+        <a href="Main.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Dashboard</a>
+        <a href="Plan.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Plan</a>
+        <a href="Rapport.dc.html" aria-current="page" style="color: #22E4FF; text-decoration: none; border-bottom: 2px solid #22E4FF; padding: 10px 0 4px">Rapports</a>
+        <a href="Historique.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Historique</a>
+        <a href="Stats.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Stats</a>
+        <a href="Records.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Records</a>
+        <a href="Carte.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Carte</a>
+        <a href="Coach.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Coach</a>
+        <a href="Parametres.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Config</a>
+      </nav>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <aside aria-label="Rapports précédents" style="flex: 1 1 220px; max-width: 280px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-size: 14px; letter-spacing: 3px; color: #22E4FF; font-weight: 700">ARCHIVES //</div>
+        <sc-for list="{{weeks}}" as="w" hint-placeholder-count="5">
+          <button type="button" onClick="{{w.pick}}" style="{{w.style}}">
+            <span style="font-weight: 700; font-size: 17px; letter-spacing: 1px">{{w.label}}</span>
+            <span style="font-size: 14px; color: #B7B2E0">{{w.sub}}</span>
+          </button>
+        </sc-for>
+      </aside>
+
+      <article style="flex: 999 1 480px; min-width: 0; border: 1px solid #FF2E97; box-shadow: 0 0 22px #FF2E9744, inset 0 0 22px #FF2E9718; background: #0F0C2EE6; padding: 30px; display: flex; flex-direction: column; gap: 22px">
+        <header style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start">
+          <div>
+            <div style="font-size: 14px; letter-spacing: 3px; color: #FF2E97; font-weight: 700">CLAUDE.AI // LUN. 07.12 · 07:00</div>
+            <h1 style="margin: 6px 0 0; font-family: Orbitron, sans-serif; font-size: 30px; letter-spacing: 2px; line-height: 1.15; color: #FFFFFF; text-shadow: 2px 0 #FF2E97, -2px 0 #22E4FF">RAPPORT_S49</h1>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #22E4FF; background: transparent; color: #22E4FF; font: 700 14px Rajdhani, sans-serif; letter-spacing: 2px; cursor: pointer">RÉGÉNÉRER</button>
+            <button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #22E4FF; background: transparent; color: #22E4FF; font: 700 14px Rajdhani, sans-serif; letter-spacing: 2px; cursor: pointer">ENVOYER PAR MAIL</button>
+          </div>
+        </header>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px">
+          <div style="border: 1px solid #3A3470; padding: 12px"><div style="font-size: 13px; letter-spacing: 2px; color: #B7B2E0">DISTANCE</div><div style="font-family: Orbitron, sans-serif; font-size: 22px; font-weight: 800">32,4 KM</div></div>
+          <div style="border: 1px solid #3A3470; padding: 12px"><div style="font-size: 13px; letter-spacing: 2px; color: #B7B2E0">SÉANCES</div><div style="font-family: Orbitron, sans-serif; font-size: 22px; font-weight: 800">4 / 4</div></div>
+          <div style="border: 1px solid #3A3470; padding: 12px"><div style="font-size: 13px; letter-spacing: 2px; color: #B7B2E0">FACILE / INTENSE</div><div style="font-family: Orbitron, sans-serif; font-size: 22px; font-weight: 800">78 / 22</div></div>
+          <div style="border: 1px solid #FF2E97; padding: 12px"><div style="font-size: 13px; letter-spacing: 2px; color: #FF2E97">SCORE</div><div style="font-family: Orbitron, sans-serif; font-size: 22px; font-weight: 800">8 / 10</div></div>
+        </div>
+
+        <section>
+          <h2 style="margin: 0 0 8px; font-family: Orbitron, sans-serif; font-size: 15px; letter-spacing: 3px; color: #22E4FF">EN BREF</h2>
+          <p style="margin: 0; font-size: 18px; line-height: 1.5">Belle régularité : 4 sorties sur 4 prévues, volume en hausse de 8 % — une progression raisonnable. La sortie longue de dimanche (14 km à 5:43 /km) montre que l'endurance se construit bien.</p>
+        </section>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 16px">
+          <section style="flex: 1 1 260px; border-left: 3px solid #22E4FF; background: #22E4FF12; padding: 14px 18px">
+            <h3 style="margin: 0 0 6px; font-size: 15px; letter-spacing: 2px; color: #22E4FF">+ POINTS FORTS</h3>
+            <div>Footings bien tenus en zone 2</div>
+            <div>Sortie longue régulière, sans dérive cardiaque</div>
+          </section>
+          <section style="flex: 1 1 260px; border-left: 3px solid #FF2E97; background: #FF2E9712; padding: 14px 18px">
+            <h3 style="margin: 0 0 6px; font-size: 15px; letter-spacing: 2px; color: #FF2E97">! À SURVEILLER</h3>
+            <div>Fractionné de jeudi trop rapide sur les 2 dernières répétitions</div>
+            <div>Peu de récupération entre jeudi et samedi</div>
+          </section>
+        </div>
+
+        <section>
+          <h2 style="margin: 0 0 12px; font-family: Orbitron, sans-serif; font-size: 15px; letter-spacing: 3px; color: #22E4FF">PROGRAMME // SEMAINE 50</h2>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{plan}}" as="p" hint-placeholder-count="4">
+              <div style="display: flex; gap: 14px; align-items: center; padding: 10px 14px; border: 1px solid #3A3470">
+                <span style="width: 56px; flex-shrink: 0; font-weight: 700; color: #FF2E97; letter-spacing: 1px">{{p.day}}</span>
+                <span style="flex: 1">{{p.what}}</span>
+                <span style="font-size: 15px; color: #B7B2E0">{{p.detail}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+
+        <form style="display: flex; gap: 10px; flex-wrap: wrap; border-top: 1px solid #3A3470; padding-top: 20px">
+          <label for="q" style="position: absolute; left: -9999px">Poser une question sur cette semaine</label>
+          <input id="q" placeholder="&gt; Poser une question à Claude sur cette semaine…" style="flex: 1 1 300px; min-height: 44px; padding: 0 14px; border: 1px solid #22E4FF; background: #0A0820; color: #E9E6FF; font: 17px Rajdhani, sans-serif">
+          <button type="button" style="min-height: 44px; padding: 0 20px; border: 0; background: #FF2E97; color: #0A0820; font: 700 15px Rajdhani, sans-serif; letter-spacing: 2px; box-shadow: 0 0 14px #FF2E97; cursor: pointer">ENVOYER</button>
+        </form>
+      </article>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 0 }; }
+  renderVals() {
+    const list = [['S49 · 07.12', '32,4 km · 4 séances'], ['S48 · 30.11', '30,0 km · 4 séances'], ['S47 · 23.11', '27,1 km · 3 séances'], ['S46 · 16.11', '19,3 km · 3 séances'], ['S45 · 09.11', '25,0 km · 4 séances']];
+    const weeks = list.map(([label, sub], i) => {
+      const on = this.state.sel === i;
+      return { label, sub, pick: () => this.setState({ sel: i }),
+        style: 'min-height: 44px; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; cursor: pointer; font-family: Rajdhani, sans-serif; color: #E9E6FF; background: #0F0C2ECC; border: 1px solid ' + (on ? '#22E4FF' : '#3A3470') + '; box-shadow: ' + (on ? '0 0 12px #22E4FF66' : 'none') };
+    });
+    const plan = [['MAR.', 'Footing', '8 km · zone 2'], ['JEU.', 'Fractionné 6 × 800 m', 'récup 2 min'], ['SAM.', 'Footing récupération', '5 km'], ['DIM.', 'Sortie longue', '16 km · allure facile']]
+      .map(([day, what, detail]) => ({ day, what, detail }));
+    return { weeks, plan };
+  }
+}
+</script>
+</body>
+</html>

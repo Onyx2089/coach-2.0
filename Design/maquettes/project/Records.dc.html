@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Records et succès</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0820}
+a{color:#22E4FF}a:hover{color:#9AF3FF}
+.grid{background-image:linear-gradient(#1A1640 1px,transparent 1px),linear-gradient(90deg,#1A1640 1px,transparent 1px);background-size:40px 40px}
+</style>
+</helmet>
+<div class="grid" style="min-height: 100vh; box-sizing: border-box; background-color: #0A0820; color: #E9E6FF; font-family: Rajdhani, sans-serif; font-size: 17px; padding: 32px 40px">
+  <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+    <header style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <div style="font-family: Orbitron, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: 3px; color: #FF2E97; text-shadow: 0 0 12px #FF2E97">FOULÉE//</div>
+      <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-size: 14px">
+        <a href="Main.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Dashboard</a>
+        <a href="Plan.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Plan</a>
+        <a href="Rapport.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Rapports</a>
+        <a href="Historique.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Historique</a>
+        <a href="Stats.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Stats</a>
+        <a href="Records.dc.html" aria-current="page" style="color: #22E4FF; text-decoration: none; border-bottom: 2px solid #22E4FF; padding: 10px 0 4px">Records</a>
+        <a href="Carte.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Carte</a>
+        <a href="Coach.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Coach</a>
+        <a href="Parametres.dc.html" style="color: #B7B2E0; text-decoration: none; padding: 10px 0 4px">Config</a>
+      </nav>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between">
+      <h1 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 40px; letter-spacing: 2px; color: #FFFFFF; text-shadow: 3px 0 #FF2E97, -3px 0 #22E4FF">HALL_OF_FAME</h1>
+      <div style="font-weight: 700; letter-spacing: 2px; color: #B7B2E0">SUCCÈS : <span style="color: #FFD23F">9 / 20</span> DÉBLOQUÉS · DONNÉES D'EXEMPLE</div>
+    </div>
+
+    <section>
+      <h2 style="margin: 0 0 12px; font-family: Orbitron, sans-serif; font-size: 15px; letter-spacing: 3px; color: #22E4FF">RECORDS PERSONNELS</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px">
+        <sc-for list="{{prs}}" as="p" hint-placeholder-count="6">
+          <div style="{{p.box}}">
+            <div style="font-size: 13px; letter-spacing: 2px; color: #B7B2E0">{{p.l}}</div>
+            <div style="font-family: Orbitron, sans-serif; font-size: 26px; font-weight: 800; margin-top: 6px">{{p.v}}</div>
+            <div style="font-size: 14px; color: #B7B2E0; margin-top: 4px">{{p.d}}</div>
+            <div style="{{p.newStyle}}">{{p.tag}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: baseline; margin-bottom: 12px">
+        <h2 style="margin: 0; font-family: Orbitron, sans-serif; font-size: 15px; letter-spacing: 3px; color: #FF2E97">SUCCÈS</h2>
+        <div style="display: flex; gap: 8px" role="group" aria-label="Filtrer les succès">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+            <button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}">{{t.l}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px">
+        <sc-for list="{{badges}}" as="b" hint-placeholder-count="8">
+          <div style="{{b.card}}">
+            <div style="{{b.hex}}">{{b.code}}</div>
+            <div style="min-width: 0">
+              <div style="font-weight: 700; font-size: 17px">{{b.n}}</div>
+              <div style="font-size: 14px; color: #B7B2E0">{{b.d}}</div>
+              <div style="height: 6px; background: #1A1640; margin-top: 8px"><div style="{{b.bar}}"></div></div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'TOUS' }; }
+  renderVals() {
+    const prs = [
+      ['1 KM', '4:52', '26.11 · fractionné', false], ['5 KM', '26:41', '15.11', false], ['10 KM', '56:10', '06.12', true],
+      ['PLUS LONGUE SORTIE', '14,0 KM', '06.12', true], ['MEILLEURE SEMAINE', '32,4 KM', 'Semaine 49', true], ['SÉRIE', '6 SEM.', 'sans séance ratée', false]
+    ].map(([l, v, d, isNew]) => ({ l, v, d, tag: isNew ? 'NOUVEAU RECORD' : '',
+      box: 'border: 1px solid ' + (isNew ? '#FFD23F' : '#3A3470') + '; background: #0F0C2ECC; padding: 16px; box-shadow: ' + (isNew ? '0 0 16px #FFD23F55' : 'none'),
+      newStyle: isNew ? 'margin-top: 8px; display: inline-block; padding: 2px 8px; background: #FFD23F; color: #0A0820; font-size: 12px; font-weight: 700; letter-spacing: 1px' : 'display: none' }));
+    const all = [
+      ['SP', 'Semaine parfaite', 'Toutes les séances prévues', 1], ['50', '50 km au total', 'Cumul depuis le début', 1],
+      ['LR', 'Longue route', 'Une sortie de 12 km+', 1], ['Z2', 'Zen en zone 2', '5 footings 100 % zone 2', 1],
+      ['6S', 'Machine', '6 semaines sans rater', 1], ['AM', 'Lève-tôt', '5 sorties avant 8 h', 1],
+      ['100', 'Centurion', '100 km en un mois', 0.82], ['15', 'Quinze', 'Une sortie de 15 km', 0.93],
+      ['N', 'Noctambule', '5 sorties après 21 h', 0.4], ['SUB', 'Sub-5', 'Un km sous 4:45', 0.6],
+      ['21', 'Semi-finisher', 'Terminer le semi', 0], ['1K', 'Millénaire', '1 000 km au total', 0.18]
+    ];
+    const list = all.filter(([, , , p]) => this.state.tab === 'TOUS' || (this.state.tab === 'DÉBLOQUÉS' ? p === 1 : p < 1));
+    const badges = list.map(([code, n, d, p]) => {
+      const on = p === 1;
+      return { code, n, d,
+        card: 'display: flex; gap: 14px; align-items: center; padding: 14px; background: #0F0C2ECC; border: 1px solid ' + (on ? '#FF2E97' : '#2A2560') + '; opacity: ' + (on ? 1 : 0.85),
+        hex: 'width: 56px; height: 62px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); font-family: Orbitron, sans-serif; font-weight: 800; font-size: 15px; ' + (on ? 'background: #FF2E97; color: #0A0820' : 'background: #2A2560; color: #8A84C0'),
+        bar: 'height: 100%; width: ' + Math.round(p * 100) + '%; background: ' + (on ? '#FF2E97' : '#22E4FF') };
+    });
+    const tabs = ['TOUS', 'DÉBLOQUÉS', 'EN COURS'].map(l => {
+      const on = this.state.tab === l;
+      return { l, on: on ? 'true' : 'false', pick: () => this.setState({ tab: l }),
+        style: 'min-height: 44px; padding: 0 14px; cursor: pointer; font: 700 14px Rajdhani, sans-serif; letter-spacing: 2px; border: 1px solid ' + (on ? '#FF2E97' : '#3A3470') + '; background: ' + (on ? '#FF2E97' : 'transparent') + '; color: ' + (on ? '#0A0820' : '#E9E6FF') };
+    });
+    return { prs, badges, tabs };
+  }
+}
+</script>
+</body>
+</html>
