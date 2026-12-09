@@ -4,14 +4,16 @@ import { db } from "@/db";
 import { activities, goals, plannedSessions, trainingPlans } from "@/db/schema";
 import { requireAuth } from "./auth";
 import { addDays, parisDay, parisMidnight, weekStartOf } from "./dates";
-import { generatePlan, MAX_WEEKS, MIN_WEEKS, startingLongRun } from "./training/generate";
+import { generatePlan, MAX_WEEKS, MIN_WEEKS, paceHint, startingLongRun } from "./training/generate";
 import { matchWeek, sessionDate } from "./training/match";
+import { applyRaces, type DatedSession, type SecondaryRace } from "./training/races";
 
 type RunType = (typeof activities.$inferSelect)["type"];
 
 export type SessionState = "fait" | "prevu" | "manque";
 
 export type PlanSession = {
+  /** Négatif pour une course secondaire (elle n'est pas enregistrée dans le plan). */
   id: number;
   week: number;
   day: number;
@@ -19,6 +21,8 @@ export type PlanSession = {
   type: RunType;
   targetDistanceM: number;
   description: string | null;
+  /** Course secondaire intégrée au plan. */
+  race: DatedSession["race"] | null;
   state: SessionState;
   /** Durée estimée (s), d'après l'allure récente en footing. */
   estimatedS: number | null;
@@ -48,6 +52,8 @@ export type PlanView = {
   next: PlanSession | null;
   days: number[];
   longDay: number;
+  /** Course principale telle qu'elle était à la création du plan. */
+  mainRace: { date: string; distanceM: number; description: string | null } | null;
   /** Proposition d'allègement après une semaine trop peu courue. */
   adjustment: { doneM: number; plannedM: number; done: number; planned: number } | null;
 };
@@ -57,7 +63,7 @@ export type PlanGoal = { id: number; race: string; raceDate: string; distanceM: 
 export type PlanPage = {
   goal: PlanGoal | null;
   plan: PlanView | null;
-  /** La date ou la distance de l'objectif a changé depuis la création du plan. */
+  /** La course principale (ou son temps visé) a changé depuis la création du plan. */
   goalChanged: boolean;
   /** Ce que donnerait un plan créé aujourd'hui. */
   draft: { startDate: string; weeks: number } | null;
@@ -77,6 +83,58 @@ async function activeGoal(): Promise<PlanGoal | null> {
   return g ?? null;
 }
 
+/** Courses secondaires : toutes celles qui ne sont pas l'objectif principal. */
+export async function secondaryRaces(): Promise<SecondaryRace[]> {
+  await requireAuth();
+  const rows = await db.select().from(goals).where(eq(goals.active, false)).orderBy(asc(goals.raceDate));
+  return rows.map((g) => ({
+    id: g.id,
+    name: g.race,
+    date: g.raceDate,
+    distanceM: g.distanceM,
+    targetTimeS: g.targetTimeS,
+    since: parisDay(g.createdAt).ymd,
+  }));
+}
+
+async function activePlan() {
+  const [plan] = await db
+    .select()
+    .from(trainingPlans)
+    .where(eq(trainingPlans.active, true))
+    .orderBy(desc(trainingPlans.id))
+    .limit(1);
+  return plan ?? null;
+}
+
+const planRows = (planId: number) =>
+  db
+    .select()
+    .from(plannedSessions)
+    .where(eq(plannedSessions.planId, planId))
+    .orderBy(asc(plannedSessions.week), asc(plannedSessions.dayOfWeek));
+
+const planRange = (p: { startDate: string; weeks: number }) => ({
+  start: p.startDate,
+  end: addDays(p.startDate, p.weeks * 7 - 1),
+});
+
+const toDated = (startDate: string, rows: (typeof plannedSessions.$inferSelect)[]): DatedSession[] =>
+  rows.map((s) => ({
+    id: s.id,
+    date: sessionDate(startDate, s.week, s.dayOfWeek),
+    type: s.type,
+    distanceM: s.targetDistanceM ?? 0,
+    description: s.description,
+  }));
+
+/** Séances enregistrées du plan actif, sans les courses secondaires. */
+export async function plannedBase(): Promise<{ sessions: DatedSession[]; start: string; end: string } | null> {
+  await requireAuth();
+  const plan = await activePlan();
+  return plan && { sessions: toDated(plan.startDate, await planRows(plan.id)), ...planRange(plan) };
+}
+
 const mondayOf = (ymd: string) => weekStartOf(new Date(`${ymd}T12:00:00Z`));
 const weeksBetween = (a: string, b: string) =>
   Math.round((new Date(`${b}T12:00:00Z`).getTime() - new Date(`${a}T12:00:00Z`).getTime()) / (7 * 86400000));
@@ -91,25 +149,21 @@ function draftFor(goal: PlanGoal, today: string): { startDate: string; weeks: nu
   return weeks >= MIN_WEEKS ? { startDate, weeks } : null;
 }
 
-/** Plan actif, séances rapprochées des courses Garmin. `null` s'il n'y a pas de plan. */
+/** Plan actif, courses secondaires intégrées et séances rapprochées des courses Garmin. `null` s'il n'y a pas de plan. */
 export async function getPlan(): Promise<PlanView | null> {
+  return loadPlan(true);
+}
+
+/** `withRaces: false` : séances telles qu'enregistrées, sans les courses secondaires. */
+async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
   await requireAuth();
   const { ymd: today } = parisDay(new Date());
-
-  const [plan] = await db
-    .select()
-    .from(trainingPlans)
-    .where(eq(trainingPlans.active, true))
-    .orderBy(desc(trainingPlans.id))
-    .limit(1);
+  const plan = await activePlan();
   if (!plan) return null;
 
-  const [rows, runs, recent] = await Promise.all([
-    db
-      .select()
-      .from(plannedSessions)
-      .where(eq(plannedSessions.planId, plan.id))
-      .orderBy(asc(plannedSessions.week), asc(plannedSessions.dayOfWeek)),
+  const [rows, races, runs, recent] = await Promise.all([
+    planRows(plan.id),
+    withRaces ? secondaryRaces() : [],
     db
       .select({
         id: activities.id,
@@ -139,28 +193,30 @@ export async function getPlan(): Promise<PlanView | null> {
   const easyPace = paces.length ? paces[Math.floor(paces.length / 2)] : null;
   const dated = runs.map((r) => ({ ...r, date: parisDay(r.startedAt).ymd }));
 
+  const stored = toDated(plan.startDate, rows);
+  const everything = applyRaces(stored, races, planRange(plan));
+
   const weeks: PlanWeek[] = Array.from({ length: plan.weeks }, (_, i) => {
     const number = i + 1;
     const start = addDays(plan.startDate, i * 7);
     const end = addDays(start, 7);
     const weekRuns = dated.filter((r) => r.date >= start && r.date < end);
-    const planned = rows
-      .filter((s) => s.week === number)
-      .map((s) => ({ row: s, id: s.id, date: sessionDate(plan.startDate, s.week, s.dayOfWeek), distanceM: s.targetDistanceM ?? 0 }));
+    const planned = everything.filter((s) => s.date >= start && s.date < end);
     const matches = matchWeek(planned, weekRuns);
 
-    const sessions = planned.map(({ row, date, distanceM }): PlanSession => {
-      const run = weekRuns.find((r) => r.id === matches.get(row.id));
+    const sessions = planned.map(({ id, date, type, distanceM, description, race }): PlanSession => {
+      const run = weekRuns.find((r) => r.id === matches.get(id));
       const z = (run?.hrZones ?? null) as Record<string, number> | null;
       const total = z ? Object.values(z).reduce((a, b) => a + b, 0) : 0;
       return {
-        id: row.id,
-        week: row.week,
-        day: row.dayOfWeek,
+        id,
+        week: number,
+        day: parisDay(new Date(`${date}T12:00:00Z`)).weekday,
         date,
-        type: row.type,
+        type,
         targetDistanceM: distanceM,
-        description: row.description,
+        description,
+        race: race ?? null,
         state: run ? "fait" : date < today ? "manque" : "prevu",
         estimatedS: easyPace ? (distanceM / 1000) * easyPace : null,
         run: run
@@ -187,6 +243,7 @@ export async function getPlan(): Promise<PlanView | null> {
   const current = weeks.find((w) => today >= w.start && today < addDays(w.start, 7)) ?? null;
   const all = weeks.flatMap((w) => w.sessions);
   const long = rows.find((s) => s.type === "sortie_longue");
+  const main = stored.find((s) => s.type === "course");
 
   // Allègement : semaine précédente trop peu courue, et encore au moins 3 semaines avant la course.
   let adjustment: PlanView["adjustment"] = null;
@@ -212,20 +269,28 @@ export async function getPlan(): Promise<PlanView | null> {
     next: all.find((s) => s.state === "prevu") ?? null,
     days: [...new Set(rows.filter((s) => s.week < plan.weeks).map((s) => s.dayOfWeek))].sort((a, b) => a - b),
     longDay: long?.dayOfWeek ?? 7,
+    mainRace: main ? { date: main.date, distanceM: main.distanceM, description: main.description } : null,
     adjustment,
   };
 }
+
+/** Allure visée écrite dans la séance de la course (« 5:27 »), ou null. */
+const targetOf = (text: string | null) => text?.match(/Allure visée : (\d+:\d\d)/)?.[1] ?? null;
 
 export async function getPlanPage(): Promise<PlanPage> {
   await requireAuth();
   const [goal, plan] = await Promise.all([activeGoal(), getPlan()]);
   const { ymd: today } = parisDay(new Date());
-  const race = plan?.weeks.flatMap((w) => w.sessions).find((s) => s.type === "course");
+  const planned = plan?.mainRace;
   return {
     goal,
     plan,
     goalChanged: Boolean(
-      plan && goal && (race?.date !== goal.raceDate || Math.abs(race.targetDistanceM - goal.distanceM) > 1),
+      plan &&
+        goal &&
+        (planned?.date !== goal.raceDate ||
+          Math.abs(planned.distanceM - goal.distanceM) > 1 ||
+          targetOf(planned.description) !== targetOf(paceHint(goal.targetTimeS, goal.distanceM))),
     ),
     draft: goal ? draftFor(goal, today) : null,
   };
@@ -244,7 +309,7 @@ async function longestSince(today: string, days: number): Promise<number> {
 export async function createPlan(days: number[], longDay: number): Promise<string | null> {
   await requireAuth();
   const goal = await activeGoal();
-  if (!goal) return "Enregistre d’abord ta course dans Config.";
+  if (!goal) return "Enregistre d’abord ta course principale dans Courses.";
   const { ymd: today } = parisDay(new Date());
   const draft = draftFor(goal, today);
   if (!draft) return "La course est trop proche pour construire un plan (3 semaines minimum).";
@@ -282,8 +347,10 @@ export async function createPlan(days: number[], longDay: number): Promise<strin
 /** Répond à la proposition d'allègement de la semaine en cours. */
 export async function answerAdjustment(accept: boolean): Promise<void> {
   await requireAuth();
-  const plan = await getPlan();
-  if (!plan?.adjustment || !plan.currentWeek) return;
+  if (!(await getPlan())?.adjustment) return;
+  // On modifie les séances enregistrées, pas la version où les courses secondaires sont intégrées.
+  const plan = await loadPlan(false);
+  if (!plan?.currentWeek) return;
   const { currentWeek, today } = plan;
   // Lus avant la transaction : une requête hors `tx` y attendrait une autre connexion.
   const [goal, longest] = await Promise.all([activeGoal(), longestSince(today, 28)]);

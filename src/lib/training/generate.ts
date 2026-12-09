@@ -4,6 +4,8 @@
 // allégée toutes les 4 semaines, uniquement de l'endurance facile dans le premier tiers, puis
 // une seule séance rythmée par semaine, et un affûtage avant la course.
 
+import { formatPace } from "../format";
+
 export type SessionType = "footing" | "fractionne" | "sortie_longue" | "course";
 
 export type GeneratedSession = {
@@ -81,6 +83,12 @@ function longRuns(input: PlanInput): { distanceM: number; light: boolean }[] {
   return out;
 }
 
+/** « Allure visée : 5:00 /km. », précédé d'une espace ; vide sans temps visé. */
+export function paceHint(targetTimeS: number | null, distanceM: number): string {
+  return targetTimeS ? ` Allure visée : ${formatPace(targetTimeS / (distanceM / 1000))} /km.` : "";
+}
+
+/** Les deux dernières, à l'allure de la course, ne servent que si un temps est visé. */
 const QUALITY = [
   { distanceM: 5000, text: "2 km faciles, 3 × 5 min à allure soutenue (2 min de trot entre chaque), puis retour au calme." },
   { distanceM: 5500, text: "2 km faciles, 4 × 5 min à allure soutenue (2 min de trot entre chaque), puis retour au calme." },
@@ -106,10 +114,8 @@ export function generatePlan(input: PlanInput): GeneratedSession[] {
   // La séance rythmée se place le plus loin possible de la sortie longue.
   const qualityDay =
     others.length >= 2 ? others.reduce((best, d) => (gap(d, longDay) > gap(best, longDay) ? d : best)) : null;
-  const racePace = targetTimeS ? targetTimeS / (raceDistanceM / 1000) : null;
-  const paceHint = racePace
-    ? ` Allure visée : ${Math.floor(Math.round(racePace) / 60)}:${String(Math.round(racePace) % 60).padStart(2, "0")} /km.`
-    : "";
+  const hint = paceHint(targetTimeS, raceDistanceM);
+  const qualities = targetTimeS ? QUALITY : QUALITY.slice(0, 3);
 
   const out: GeneratedSession[] = [];
   let q = 0;
@@ -119,9 +125,9 @@ export function generatePlan(input: PlanInput): GeneratedSession[] {
     const quality = week > base && !light && week <= build;
     for (const day of others) {
       if (quality && day === qualityDay) {
-        const s = QUALITY[Math.min(q, QUALITY.length - 1)];
+        const s = qualities[Math.min(q, qualities.length - 1)];
         const atRacePace = s.text.includes("allure de la course");
-        out.push({ week, day, type: "fractionne", distanceM: s.distanceM, description: s.text + (atRacePace ? paceHint : "") });
+        out.push({ week, day, type: "fractionne", distanceM: s.distanceM, description: s.text + (atRacePace ? hint : "") });
         q += 1;
       } else {
         out.push({ week, day, type: "footing", distanceM: easyM, description: EASY });
@@ -153,7 +159,7 @@ export function generatePlan(input: PlanInput): GeneratedSession[] {
     day: raceDay,
     type: "course",
     distanceM: raceDistanceM,
-    description: `Jour J. Pars plus lentement que tu n’en as envie, surtout sur les premiers kilomètres.${paceHint}`,
+    description: `Jour J. Pars plus lentement que tu n’en as envie, surtout sur les premiers kilomètres.${hint}`,
   });
   return out;
 }

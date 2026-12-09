@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { saveConfig, saveGarminKey, testGarmin, type FormState } from "./actions";
 import type { ConfigData } from "@/lib/config";
 
@@ -83,19 +84,7 @@ function ErrMsg({ errors, k }: { errors?: Record<string, string>; k: string }) {
 }
 
 const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
-const DISTANCES = [
-  { m: 5000, label: "5 km" },
-  { m: 10000, label: "10 km" },
-  { m: 21097.5, label: "Semi-marathon" },
-  { m: 42195, label: "Marathon" },
-];
-
-function formatTime(s: number | null) {
-  if (!s) return "";
-  return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-}
-
-export function SettingsForm({ report, goal }: Pick<ConfigData, "report" | "goal">) {
+export function SettingsForm({ report }: Pick<ConfigData, "report">) {
   const [state, action, pending] = useActionState(saveConfig, {});
   const err = (k: string) => state.errors?.[k];
   // Après un envoi, on réaffiche ce qui a été saisi (sinon React remet le formulaire à zéro).
@@ -160,67 +149,9 @@ export function SettingsForm({ report, goal }: Pick<ConfigData, "report" | "goal
         </div>
       </section>
 
-      <section className="flex flex-col gap-4 border border-line bg-panel/90 p-6">
-        <h2 className="font-display text-base tracking-[3px] text-cyan">MISSION // OBJECTIF</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="race" className={labelCls}>
-              COURSE
-            </label>
-            <input
-              id="race"
-              name="race"
-              defaultValue={val("race", goal?.race ?? "")}
-              placeholder="ex. Semi de Paris"
-              className={field}
-              {...errProps("race")}
-            />
-            <ErrMsg errors={state.errors} k="race" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="distance" className={labelCls}>
-              DISTANCE
-            </label>
-            <select id="distance" name="distance" defaultValue={val("distance", goal?.distanceM ?? 21097.5)} className={field} {...errProps("distance")}>
-              {DISTANCES.map((d) => (
-                <option key={d.m} value={d.m}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-            <ErrMsg errors={state.errors} k="distance" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="raceDate" className={labelCls}>
-              DATE
-            </label>
-            <input
-              id="raceDate"
-              name="raceDate"
-              type="date"
-              defaultValue={val("raceDate", goal?.raceDate ?? "")}
-              className={field}
-              {...errProps("raceDate")}
-            />
-            <ErrMsg errors={state.errors} k="raceDate" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="targetTime" className={labelCls}>
-              TEMPS VISÉ (FACULTATIF)
-            </label>
-            <input
-              id="targetTime"
-              name="targetTime"
-              inputMode="numeric"
-              defaultValue={val("targetTime", formatTime(goal?.targetTimeS ?? null))}
-              placeholder="ex. 1:55:00"
-              className={field}
-              {...errProps("targetTime")}
-            />
-            <ErrMsg errors={state.errors} k="targetTime" />
-          </div>
-        </div>
-      </section>
+      <p className="border border-line bg-panel/90 p-6">
+        Ton objectif et tes autres courses se règlent maintenant dans <Link href="/courses">Courses</Link>.
+      </p>
 
       <div className="flex flex-wrap items-center justify-end gap-4">
         <Status state={state} pending={pending} />

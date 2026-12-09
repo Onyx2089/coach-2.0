@@ -71,7 +71,7 @@ function NextSession({ plan, hasGoal }: { plan: PlanView | null; hasGoal: boolea
           <>
             <p className="mt-2 text-xl font-bold">
               {today ? "" : `${sessionDay(s.date)} · `}
-              {SESSION_LABELS[s.type]} {formatKm(s.targetDistanceM)}
+              {s.race?.name ?? SESSION_LABELS[s.type]} {formatKm(s.targetDistanceM)}
             </p>
             <p className="mt-1 leading-snug text-ink-soft">{s.description}</p>
           </>

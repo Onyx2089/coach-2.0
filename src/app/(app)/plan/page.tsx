@@ -85,8 +85,7 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
         <>
           {goalChanged && (
             <p role="status" className="border-l-[3px] border-yellow bg-yellow/[0.07] px-4 py-3">
-              Ton objectif a changé depuis la création du plan. Refais le plan plus bas pour l’aligner sur la nouvelle
-              course.
+              Ta course principale a changé depuis la création du plan. Refais le plan plus bas pour l’aligner sur elle.
             </p>
           )}
           <div className="flex flex-wrap items-start gap-5">
@@ -135,7 +134,8 @@ function Legend() {
     { label: "Fait", cls: "bg-cyan" },
     { label: "Prévu", cls: "border border-dashed border-ink-soft" },
     { label: "Manqué", cls: "bg-pink" },
-    { label: "Course", cls: "bg-yellow" },
+    { label: "Course principale", cls: "bg-yellow" },
+    { label: "Course secondaire", cls: "bg-violet-light" },
   ];
   return (
     <ul className="flex flex-wrap gap-4 text-sm tracking-[1px] uppercase">
@@ -155,7 +155,7 @@ function NoGoal() {
       <h2 className="font-display text-base tracking-[3px] text-cyan">MISSION // À DÉFINIR</h2>
       <p>Le plan se construit à rebours depuis la date de ta course. Enregistre d’abord ton objectif.</p>
       <Link
-        href="/config"
+        href="/courses"
         className="inline-flex min-h-11 items-center border border-cyan px-5 font-bold tracking-[2px] text-cyan no-underline hover:bg-cyan/10 hover:text-cyan"
       >
         DÉFINIR MON OBJECTIF ›
@@ -169,7 +169,7 @@ function Create({ goal, draft }: { goal: PlanGoal; draft: { startDate: string; w
     return (
       <p className="panel-plain p-6">
         {goal.race} est trop proche ou déjà passée pour construire un plan : il faut au moins 3 semaines. Tu peux
-        changer l’objectif dans <Link href="/config">Config</Link>.
+        changer l’objectif dans <Link href="/courses">Courses</Link>.
       </p>
     );
   }
@@ -199,11 +199,14 @@ const SHORT: Record<PlanSession["type"], string> = {
   course: "Course",
   autre: "Autre",
 };
+/** Nom de la course secondaire, sinon type de séance. */
+const labelOf = (s: PlanSession) => s.race?.name ?? SESSION_LABELS[s.type];
 const STATE_LABEL = { fait: "faite", prevu: "prévue", manque: "manquée" };
 
 function cellClass(s: PlanSession) {
   if (s.state === "fait") return "bg-cyan text-night hover:text-night";
   if (s.state === "manque") return "bg-pink text-night hover:text-night";
+  if (s.race) return "bg-violet-light text-night shadow-[0_0_12px_var(--color-violet)] hover:text-night";
   if (s.type === "course") return "bg-yellow text-night shadow-[0_0_12px_var(--color-yellow)] hover:text-night";
   return "border border-dashed border-ink-soft text-ink hover:border-cyan hover:text-ink";
 }
@@ -313,7 +316,7 @@ function DayCell({ date, today, session: s, selectedId }: { date: string; today:
           href={`/plan?s=${s.id}`}
           scroll={false}
           aria-current={s.id === selectedId ? "true" : undefined}
-          aria-label={`${fullDay.format(dayAsDate(date))} : ${SESSION_LABELS[s.type]} ${formatKm(s.targetDistanceM)}, ${STATE_LABEL[s.state]}`}
+          aria-label={`${fullDay.format(dayAsDate(date))} : ${labelOf(s)} ${formatKm(s.targetDistanceM)}, ${STATE_LABEL[s.state]}`}
           className={`relative flex min-h-[58px] flex-col items-center justify-end pb-1.5 text-[13px] leading-tight font-bold tracking-[1px] uppercase no-underline ${cellClass(s)} ${
             s.id === selectedId ? "outline-2 outline-offset-2 outline-white" : ring
           }`}
@@ -375,7 +378,7 @@ function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                         <span>
                           {capital(fullDay.format(dayAsDate(s.date)))}
                           <span className="block text-sm font-semibold">
-                            {SESSION_LABELS[s.type]}
+                            {labelOf(s)}
                             {s.state === "prevu" ? "" : ` · ${STATE_LABEL[s.state]}`}
                           </span>
                         </span>
@@ -394,7 +397,7 @@ function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
 }
 
 function SessionDetail({ session: s, isNext, today }: { session: PlanSession; isNext: boolean; today: string }) {
-  const color = s.state === "manque" ? "var(--color-pink)" : s.type === "course" ? "var(--color-yellow)" : "var(--color-cyan)";
+  const color = s.state === "manque" ? "var(--color-pink)" : s.race ? "var(--color-violet-light)" : s.type === "course" ? "var(--color-yellow)" : "var(--color-cyan)";
   const easy = s.type === "footing" || s.type === "sortie_longue";
   const title = s.date === today && s.state === "prevu" ? "SÉANCE DU JOUR" : isNext ? "PROCHAINE SÉANCE" : "SÉANCE CHOISIE";
 
@@ -407,7 +410,7 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
           <span className="text-base font-semibold text-ink-soft"> · {relativeDay(today, s.date)}</span>
         </p>
         <p className="text-lg font-bold" style={{ color }}>
-          {SESSION_LABELS[s.type]} {formatKm(s.targetDistanceM)}
+          {labelOf(s)} {formatKm(s.targetDistanceM)}
         </p>
         {s.estimatedS !== null && s.state === "prevu" && easy && (
           <p className="text-ink-soft">~{formatDuration(s.estimatedS)} à ton allure habituelle</p>

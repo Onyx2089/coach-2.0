@@ -26,7 +26,7 @@ export default function ConfigPage() {
 }
 
 async function Config() {
-  const { garmin, report, goal } = await getConfig();
+  const { garmin, report } = await getConfig();
   const connected = garmin.source !== null;
 
   return (
@@ -75,7 +75,7 @@ async function Config() {
         </div>
       </section>
 
-      <SettingsForm report={report} goal={goal} />
+      <SettingsForm report={report} />
     </>
   );
 }

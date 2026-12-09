@@ -1,5 +1,5 @@
 // Schéma de la base Foulée (Supabase / PostgreSQL, via Drizzle).
-// Appli mono-utilisateur : pas de table users, `settings` et `goals` ont une ligne active.
+// Appli mono-utilisateur : pas de table users, `settings` a une seule ligne.
 // RLS activée sur toutes les tables, sans policy : l'API REST publique de Supabase (clé anon)
 // ne voit rien ; l'appli passe par Postgres avec le rôle propriétaire, non soumis à la RLS.
 import {
@@ -125,7 +125,7 @@ export const weeklyReports = pgTable(
   (t) => [uniqueIndex("weekly_reports_week_start_idx").on(t.weekStart)],
 ).enableRLS();
 
-/** Objectif de course (ex. premier semi-marathon). */
+/** Courses prévues : la principale (`active`) pilote le plan, les autres sont secondaires. */
 export const goals = pgTable("goals", {
   id: serial("id").primaryKey(),
   race: text("race").notNull(),

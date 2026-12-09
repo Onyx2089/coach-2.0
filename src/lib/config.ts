@@ -1,7 +1,7 @@
 import "server-only";
-import { count, desc, eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { activities, goals, settings } from "@/db/schema";
+import { activities, settings } from "@/db/schema";
 import { requireAuth } from "./auth";
 import { resolveGarminKey, type GarminKeySource } from "./garmin/key";
 
@@ -17,15 +17,13 @@ export type ConfigData = {
     notion: boolean;
     style: ReportStyle;
   };
-  goal: { race: string; raceDate: string; distanceM: number; targetTimeS: number | null } | null;
 };
 
 export async function getConfig(): Promise<ConfigData> {
   await requireAuth();
-  const [[s], [{ n }], [goal], key] = await Promise.all([
+  const [[s], [{ n }], key] = await Promise.all([
     db.select().from(settings).where(eq(settings.id, 1)),
     db.select({ n: count() }).from(activities),
-    db.select().from(goals).where(eq(goals.active, true)).orderBy(desc(goals.id)).limit(1),
     resolveGarminKey(),
   ]);
   return {
@@ -38,8 +36,5 @@ export async function getConfig(): Promise<ConfigData> {
       notion: s?.channelNotion ?? false,
       style: s?.reportStyle ?? "concis",
     },
-    goal: goal
-      ? { race: goal.race, raceDate: goal.raceDate, distanceM: goal.distanceM, targetTimeS: goal.targetTimeS }
-      : null,
   };
 }

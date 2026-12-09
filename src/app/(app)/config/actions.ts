@@ -1,9 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { goals, settings } from "@/db/schema";
+import { settings } from "@/db/schema";
 import { requireAuth } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import { GarminError, resetGarminToken, testGarminKey } from "@/lib/garmin/client";
@@ -18,15 +17,6 @@ export type FormState = {
 };
 
 const STYLES = ["concis", "detaille", "chiffres"] as const;
-const DISTANCES = [5000, 10000, 21097.5, 42195];
-
-/** « 1:55:00 » ou « 1:55 » (heures:minutes) → secondes. */
-function parseTime(input: string): number | null {
-  const m = input.trim().match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
-  if (!m) return null;
-  const s = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3] ?? 0);
-  return s > 0 ? s : null;
-}
 
 /** Tester la clé saisie, ou à défaut la clé actuelle. */
 export async function testGarmin(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -67,7 +57,7 @@ export async function saveGarminKey(_prev: FormState, formData: FormData): Promi
   return { ok: true, message: "Clé vérifiée et enregistrée" };
 }
 
-/** Réglages du rapport + objectif. */
+/** Réglages du rapport. */
 export async function saveConfig(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireAuth();
   const errors: Record<string, string> = {};
@@ -82,18 +72,6 @@ export async function saveConfig(_prev: FormState, formData: FormData): Promise<
   const style = get("reportStyle") as (typeof STYLES)[number];
   if (!STYLES.includes(style)) errors.reportStyle = "Style invalide";
 
-  const race = get("race");
-  const raceDate = get("raceDate");
-  const distanceM = Number(get("distance"));
-  const timeText = get("targetTime");
-  const targetTimeS = timeText ? parseTime(timeText) : null;
-  const goalWanted = Boolean(race || raceDate || timeText);
-  if (goalWanted) {
-    if (!race) errors.race = "Nom de la course requis";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(raceDate)) errors.raceDate = "Date requise";
-    if (!DISTANCES.includes(distanceM)) errors.distance = "Distance invalide";
-    if (timeText && targetTimeS === null) errors.targetTime = "Format attendu : 1:55:00";
-  }
   if (Object.keys(errors).length) return { ok: false, message: "Corrige les champs en rose", errors, values: submitted };
 
   const values = {
@@ -108,21 +86,6 @@ export async function saveConfig(_prev: FormState, formData: FormData): Promise<
     .insert(settings)
     .values({ id: 1, ...values })
     .onConflictDoUpdate({ target: settings.id, set: { ...values, updatedAt: new Date() } });
-
-  if (goalWanted) {
-    const goal = { race, raceDate, distanceM, targetTimeS };
-    const [current] = await db
-      .select({ id: goals.id })
-      .from(goals)
-      .where(eq(goals.active, true))
-      .orderBy(desc(goals.id))
-      .limit(1);
-    if (current) {
-      await db.update(goals).set({ ...goal, updatedAt: new Date() }).where(eq(goals.id, current.id));
-    } else {
-      await db.insert(goals).values(goal);
-    }
-  }
 
   refresh();
   return { ok: true, message: "Réglages enregistrés", values: submitted };
