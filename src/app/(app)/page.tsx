@@ -1,6 +1,8 @@
-import { Suspense, type CSSProperties } from "react";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { SyncButton } from "@/components/sync-button";
+import { getPlan, type PlanView } from "@/lib/plan";
+import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
 import { getDashboard, type DashboardData, type RunType } from "@/lib/dashboard";
 import {
   formatDay,
@@ -45,11 +47,49 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  const data = await getDashboard();
-  return <DashboardView data={data} />;
+  const [data, plan] = await Promise.all([getDashboard(), getPlan()]);
+  return (
+    <DashboardView data={data}>
+      <NextSession plan={plan} hasGoal={data.goal !== null} />
+    </DashboardView>
+  );
 }
 
-function DashboardView({ data }: { data: DashboardData }) {
+/** Séance du jour ou prochaine séance du plan ; invite à créer le plan s'il manque. */
+function NextSession({ plan, hasGoal }: { plan: PlanView | null; hasGoal: boolean }) {
+  const s = plan?.next;
+  if (plan && !s) return null;
+  if (!plan && !hasGoal) return null;
+  const today = s && s.date === plan.today;
+  return (
+    <section className="panel flex flex-wrap items-center gap-x-6 gap-y-3 px-[22px] py-[18px]">
+      <div className="min-w-0 flex-[1_1_320px]">
+        <h2 className="font-display text-base tracking-[3px] text-cyan">
+          {s ? (today ? "SÉANCE // AUJOURD’HUI" : "PROCHAINE // SÉANCE") : "PLAN // À CRÉER"}
+        </h2>
+        {s ? (
+          <>
+            <p className="mt-2 text-xl font-bold">
+              {today ? "" : `${sessionDay(s.date)} · `}
+              {SESSION_LABELS[s.type]} {formatKm(s.targetDistanceM)}
+            </p>
+            <p className="mt-1 leading-snug text-ink-soft">{s.description}</p>
+          </>
+        ) : (
+          <p className="mt-2">Choisis tes jours de course : le plan se construit jusqu’à ta course.</p>
+        )}
+      </div>
+      <Link
+        href="/plan"
+        className="inline-flex min-h-11 items-center justify-center border border-cyan px-5 font-bold tracking-[2px] text-cyan no-underline hover:bg-cyan/10 hover:text-cyan"
+      >
+        {s ? "VOIR LE PLAN ›" : "CRÉER MON PLAN ›"}
+      </Link>
+    </section>
+  );
+}
+
+function DashboardView({ data, children }: { data: DashboardData; children: ReactNode }) {
   const { kpis, goal } = data;
   const cur = kpis.current;
   const prev = kpis.previous;
@@ -126,6 +166,8 @@ function DashboardView({ data }: { data: DashboardData }) {
           {data.garmin.configured && <SyncButton />}
         </div>
       </div>
+
+      {children}
 
       {/* KPI */}
       <section aria-label="Chiffres clés" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">

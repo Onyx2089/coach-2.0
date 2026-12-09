@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 /** `ready: false` : écran pas encore intégré, affiché barré et non cliquable. */
 const LINKS = [
   { href: "/", label: "Dashboard", ready: true },
-  { href: "/plan", label: "Plan", ready: false },
+  { href: "/plan", label: "Plan", ready: true },
   { href: "/rapports", label: "Rapports", ready: true },
   { href: "/historique", label: "Historique", ready: true },
   { href: "/stats", label: "Stats", ready: true },

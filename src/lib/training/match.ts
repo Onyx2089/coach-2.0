@@ -1,0 +1,49 @@
+// Rapproche les séances prévues des courses Garmin. Fonctions pures.
+import { addDays } from "../dates";
+
+export type MatchSession = { id: number; date: string; distanceM: number };
+export type MatchRun = { id: number; date: string; distanceM: number };
+
+/** Une course faite un autre jour ne compte que si elle couvre au moins cette part de la distance prévue. */
+const MIN_SHARE = 0.6;
+
+const daysBetween = (a: string, b: string) =>
+  Math.abs(new Date(`${a}T12:00:00Z`).getTime() - new Date(`${b}T12:00:00Z`).getTime()) / 86400000;
+
+/**
+ * Associe au plus une course à chaque séance d'une même semaine (lundi → dimanche) :
+ * d'abord le même jour, puis la séance la plus proche (une séance décalée compte quand même).
+ */
+export function matchWeek(sessions: MatchSession[], runs: MatchRun[]): Map<number, number> {
+  const result = new Map<number, number>();
+  const used = new Set<number>();
+  const free = [...runs].sort((a, b) => b.distanceM - a.distanceM);
+
+  for (const s of sessions) {
+    const run = free.find((r) => r.date === s.date && !used.has(r.id));
+    if (run) {
+      result.set(s.id, run.id);
+      used.add(run.id);
+    }
+  }
+
+  const pairs = sessions
+    .filter((s) => !result.has(s.id))
+    .flatMap((s) =>
+      free
+        .filter((r) => !used.has(r.id) && r.distanceM >= s.distanceM * MIN_SHARE)
+        .map((r) => ({ s, r, d: daysBetween(s.date, r.date) })),
+    )
+    .sort((a, b) => a.d - b.d || a.s.date.localeCompare(b.s.date));
+  for (const { s, r } of pairs) {
+    if (result.has(s.id) || used.has(r.id)) continue;
+    result.set(s.id, r.id);
+    used.add(r.id);
+  }
+  return result;
+}
+
+/** Date d'une séance à partir du lundi de départ du plan. */
+export function sessionDate(startDate: string, week: number, day: number): string {
+  return addDays(startDate, (week - 1) * 7 + day - 1);
+}
