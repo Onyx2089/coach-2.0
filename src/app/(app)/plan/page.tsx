@@ -5,6 +5,7 @@ import { addDays, dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getPlanPage, type PlanGoal, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
+import { getZones, sessionTarget } from "@/lib/zones";
 import { adjustmentAction } from "./actions";
 import { PlanForm } from "./plan-form";
 
@@ -396,6 +397,22 @@ function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
   );
 }
 
+/** Fréquence et allure à viser, d'après l'écran Zones. */
+async function SessionTarget({ session }: { session: PlanSession }) {
+  const target = sessionTarget(await getZones(), session);
+  if (!target) return null;
+  return (
+    <p className="border-t border-line pt-3">
+      <span className="text-ink-soft">À viser : </span>
+      <strong>{target.bpm ?? target.pace}</strong>
+      {target.bpm && target.pace && <span className="text-ink-soft">, en général {target.pace}</span>}
+      <Link href="/zones" className="mt-1 flex min-h-11 items-center">
+        Comprendre mes zones ›
+      </Link>
+    </p>
+  );
+}
+
 function SessionDetail({ session: s, isNext, today }: { session: PlanSession; isNext: boolean; today: string }) {
   const color = s.state === "manque" ? "var(--color-pink)" : s.race ? "var(--color-violet-light)" : s.type === "course" ? "var(--color-yellow)" : "var(--color-cyan)";
   const easy = s.type === "footing" || s.type === "sortie_longue";
@@ -417,6 +434,11 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
         )}
       </div>
       {s.description && <p className="leading-snug">{s.description}</p>}
+      {s.state === "prevu" && s.type !== "course" && (
+        <Suspense fallback={null}>
+          <SessionTarget session={s} />
+        </Suspense>
+      )}
 
       {s.run && (
         <div className="flex flex-col gap-2 border-t border-line pt-3">
