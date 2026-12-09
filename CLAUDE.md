@@ -116,7 +116,9 @@ Navigation (menu en haut, identique partout) : Dashboard · Plan · Rapports · 
 4. ~~Route de synchro Garmin → base~~ (fait : `src/lib/garmin/`, bouton Synchroniser + cron quotidien `/api/cron/sync` à 4 h UTC). Reste : splits km par km et tracé GPS (endpoint `/activity-service/activity/{id}/details`, champ `geoPolylineDTO`) pour l'écran Séance.
 5. Calcul des stats hebdo + prompt du compte rendu pour l'API Claude.
 6. Cron du lundi + envoi du rapport.
-7. Intégrer les écrans à partir des maquettes. Fait : Dashboard (branché sur la base). À faire : Rapports, Config, puis le reste.
+7. Intégrer les écrans à partir des maquettes. Fait : Dashboard et Rapports (`/rapports`, `/rapports/AAAA-MM-JJ`), branchés sur la base. Le format JSON d'un rapport (`stats`, `next_week_plan`) est défini dans `src/lib/reports.ts` : la génération par Claude devra le respecter. Les boutons Régénérer / Envoyer par mail et la question à Claude sont affichés désactivés en attendant l'étape 5. À faire : Config, puis le reste.
+
+8. **Plus tard : tout passer en France.** Aujourd'hui Vercel tourne à Washington (`iad1`) et Supabase est en Irlande (`eu-west-1`), d'où ~80 ms par requête. Plan validé dans le principe (9 décembre 2026), à faire plus tard : nouveau projet Supabase à Paris (`eu-west-3`), `npm run db:migrate`, resynchro Garmin (1 an), `"regions": ["cdg1"]` dans `vercel.json`, nouvelle `DATABASE_URL` sur Vercel, puis suppression de l'ancien projet. À faire avant d'avoir des données saisies à la main (rapports, plan, objectif), sinon il faudra les copier.
 
 ## 8. Accès et sécurité (en place)
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -15,9 +16,7 @@ const LINKS = [
   { href: "/config", label: "Config" },
 ] as const;
 
-export function MainNav() {
-  const pathname = usePathname();
-
+function NavLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Navigation principale"
@@ -25,7 +24,7 @@ export function MainNav() {
     >
       {LINKS.map(({ href, label }) => {
         const current =
-          href === "/" ? pathname === "/" : pathname.startsWith(href);
+          pathname !== null && (href === "/" ? pathname === "/" : pathname.startsWith(href));
         return (
           <Link
             key={href}
@@ -42,5 +41,21 @@ export function MainNav() {
         );
       })}
     </nav>
+  );
+}
+
+function ActiveNav() {
+  return <NavLinks pathname={usePathname()} />;
+}
+
+/**
+ * L'URL courante n'est connue qu'à la requête sur les routes dynamiques :
+ * le menu s'affiche d'abord sans onglet actif, puis se met à jour.
+ */
+export function MainNav() {
+  return (
+    <Suspense fallback={<NavLinks pathname={null} />}>
+      <ActiveNav />
+    </Suspense>
   );
 }
