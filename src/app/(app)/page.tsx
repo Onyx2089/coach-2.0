@@ -51,7 +51,7 @@ export default function DashboardPage() {
 async function Dashboard() {
   const [data, plan, toRate] = await Promise.all([getDashboard(), getPlan(), getRunToRate()]);
   return (
-    <DashboardView data={data}>
+    <DashboardView data={data} sessionsPlanned={plan?.weeks.find((w) => w.number === plan.currentWeek)?.sessions.length || null}>
       {plan?.adjustment && <Adjustment {...plan.adjustment} />}
       {toRate && <RateRun run={toRate} />}
       <NextSession plan={plan} hasGoal={data.goal !== null} />
@@ -110,7 +110,16 @@ function NextSession({ plan, hasGoal }: { plan: PlanView | null; hasGoal: boolea
   );
 }
 
-function DashboardView({ data, children }: { data: DashboardData; children: ReactNode }) {
+function DashboardView({
+  data,
+  sessionsPlanned,
+  children,
+}: {
+  data: DashboardData;
+  /** Séances prévues cette semaine, courses et récupération comprises. */
+  sessionsPlanned: number | null;
+  children: ReactNode;
+}) {
   const { kpis, goal } = data;
   const cur = kpis.current;
   const prev = kpis.previous;
@@ -126,11 +135,11 @@ function DashboardView({ data, children }: { data: DashboardData; children: Reac
     },
     {
       label: "Séances",
-      value: kpis.sessionsPlanned ? `${cur.sessions} / ${kpis.sessionsPlanned}` : String(cur.sessions),
-      delta: kpis.sessionsPlanned
-        ? cur.sessions >= kpis.sessionsPlanned
+      value: sessionsPlanned ? `${cur.sessions} / ${sessionsPlanned}` : String(cur.sessions),
+      delta: sessionsPlanned
+        ? cur.sessions >= sessionsPlanned
           ? "Objectif OK"
-          : `${kpis.sessionsPlanned - cur.sessions} à faire`
+          : `${sessionsPlanned - cur.sessions} à faire`
         : prev
           ? `${prev.sessions} sem. dernière`
           : "—",

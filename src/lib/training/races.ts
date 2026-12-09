@@ -32,7 +32,39 @@ export const dayDiff = (a: string, b: string) =>
 
 const NO_QUALITY = "Zone 2, allure où tu peux parler. Pas de fractionné :";
 
+/** Au-delà, la sortie longue qui suit est raccourcie même en fin de récupération. */
+const LONG_RACE_M = 15000;
+
+/** Récupération après une course, d'après sa distance : 10 km → 1 jour sans courir et 7 faciles, 16 km → 3 et 11. */
+export function recoveryAfter(distanceM: number, timed: boolean): { restDays: number; easyDays: number } {
+  const km = distanceM / 1000;
+  return { restDays: Math.max(0, Math.ceil(km / 5) - 1), easyDays: Math.max(timed ? 7 : 0, Math.round(km * 0.7)) };
+}
+
+/** Séance qui suit une course de `d` jours : supprimée (null), allégée ou inchangée. */
+function recover(s: DatedSession, race: SecondaryRace, d: number): DatedSession | null {
+  const { restDays, easyDays } = recoveryAfter(race.distanceM, race.targetTimeS !== null);
+  if (d <= restDays) return null;
+  if (d > easyDays) return s;
+  const early = d <= easyDays / 2;
+  const why = `tu récupères de « ${race.name} ».`;
+  if (s.type === "sortie_longue") {
+    if (!early && race.distanceM < LONG_RACE_M) return s;
+    const distanceM = Math.round((s.distanceM * 0.7) / 500) * 500;
+    return { ...s, distanceM, description: `Tout en zone 2. Sortie raccourcie : ${why}` };
+  }
+  const distanceM = early ? Math.min(s.distanceM, 4000) : s.distanceM;
+  if (s.type === "fractionne") return { ...s, type: "footing", distanceM, description: `${NO_QUALITY} ${why}` };
+  return early ? { ...s, distanceM, description: `Très facile, en zone 2 : ${why} Si tu as encore mal aux jambes, attends un jour de plus.` } : s;
+}
+
 function raceDescription(r: SecondaryRace): string {
+  const { restDays, easyDays } = recoveryAfter(r.distanceM, r.targetTimeS !== null);
+  const rest = restDays ? `${restDays} jour${restDays > 1 ? "s" : ""} sans courir, et ` : "";
+  return `${raceGoal(r)} Ensuite : ${rest}pas de fractionné pendant ${easyDays} jours.`;
+}
+
+function raceGoal(r: SecondaryRace): string {
   return r.targetTimeS
     ? `But : ${formatDuration(r.targetTimeS)}.${paceHint(r.targetTimeS, r.distanceM)} Échauffe-toi 10 à 15 min en trottinant, et ne pars pas trop vite.`
     : "But : la finir. Pars tranquille et garde de la marge : ta priorité reste ta course principale.";
@@ -60,9 +92,10 @@ function applyRace(sessions: DatedSession[], race: SecondaryRace): DatedSession[
 
   const out = sessions
     .filter((s) => !replaced.has(s.id))
-    .map((s): DatedSession => {
+    .flatMap((s): DatedSession | DatedSession[] => {
       if (s.type === "course" || s.date < race.since) return s;
       const d = dayDiff(race.date, s.date);
+      if (d > 0) return recover(s, race, d) ?? [];
       if (d < 0 && d >= -6) {
         // La veille d'une course, séance courte ; pour viser un temps, dès trois jours avant.
         const distanceM = d >= (timed ? -3 : -1) ? Math.min(s.distanceM, 4000) : s.distanceM;
@@ -70,9 +103,6 @@ function applyRace(sessions: DatedSession[], race: SecondaryRace): DatedSession[
           return { ...s, type: "footing", distanceM, description: `${NO_QUALITY} tu cours « ${race.name} » cette semaine.` };
         }
         return s.type === "footing" ? { ...s, distanceM } : s;
-      }
-      if (timed && d > 0 && d <= 7 && s.type === "fractionne") {
-        return { ...s, type: "footing", description: `${NO_QUALITY} tu récupères de « ${race.name} ».` };
       }
       return s;
     });
@@ -87,16 +117,21 @@ function applyRace(sessions: DatedSession[], race: SecondaryRace): DatedSession[
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Séances du plan une fois les courses secondaires intégrées (celles hors du plan sont ignorées). */
+/** Course courue avant le début du plan : seule sa récupération compte. */
+function recoverFromPast(sessions: DatedSession[], race: SecondaryRace): DatedSession[] {
+  return sessions.flatMap((s) => (s.type === "course" ? s : (recover(s, race, dayDiff(race.date, s.date)) ?? [])));
+}
+
+/** Séances du plan une fois les courses secondaires intégrées (celles d'après le plan sont ignorées). */
 export function applyRaces(
   sessions: DatedSession[],
   races: SecondaryRace[],
   plan: { start: string; end: string },
 ): DatedSession[] {
   return races
-    .filter((r) => r.date >= plan.start && r.date <= plan.end)
+    .filter((r) => r.date <= plan.end)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .reduce(applyRace, sessions);
+    .reduce((out, r) => (r.date < plan.start ? recoverFromPast(out, r) : applyRace(out, r)), sessions);
 }
 
 export type SessionChange = { date: string; before: DatedSession | null; after: DatedSession | null };

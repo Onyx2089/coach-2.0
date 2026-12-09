@@ -163,3 +163,33 @@ export function generatePlan(input: PlanInput): GeneratedSession[] {
   });
   return out;
 }
+
+/**
+ * Récupération après la course principale, en semaines pleines à partir du lundi suivant
+ * (`week` 1 = première semaine de récupération). Une semaine sans séance = repos.
+ */
+export function recoveryPlan(raceDistanceM: number, days: number[]): { weeks: number; sessions: GeneratedSession[] } {
+  const sorted = [...days].sort((a, b) => a - b);
+  // Séances par semaine : "repos", "reprise" (deux footings courts) ou "facile" (jours habituels).
+  const shape =
+    raceDistanceM <= 12000
+      ? (["reprise"] as const)
+      : raceDistanceM <= 21200
+        ? (["repos", "reprise", "facile"] as const)
+        : (["repos", "repos", "reprise", "facile"] as const);
+  const sessions = shape.flatMap((kind, i): GeneratedSession[] => {
+    if (kind === "repos") return [];
+    const first = kind === "reprise";
+    const picked = first ? [...new Set([sorted[0], sorted[sorted.length - 1]])] : sorted;
+    return picked.map((day) => ({
+      week: i + 1,
+      day,
+      type: "footing",
+      distanceM: first ? 4000 : 5000,
+      description: first
+        ? "Reprise très lente, en zone 2. Si tu as encore mal quelque part, attends quelques jours de plus."
+        : "Zone 2, sans regarder l’allure. Toujours pas de fractionné.",
+    }));
+  });
+  return { weeks: shape.length, sessions };
+}

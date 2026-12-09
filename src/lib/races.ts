@@ -71,9 +71,10 @@ export async function previewRace(input: RaceInput): Promise<RacePreview> {
   const mainDate = main && main.date >= today ? main.date : null;
   const warnings = raceWarnings(input, base?.sessions ?? [], mainDate);
   if (!base) return { changes: null, notes: ["Tu n’as pas encore de plan : elle y sera intégrée quand tu le créeras."], warnings };
-  if (input.date < base.start || input.date > base.end) {
-    return { changes: null, notes: ["Elle est en dehors de ton plan actuel : aucune séance ne change."], warnings };
+  if (input.date > base.end) {
+    return { changes: null, notes: ["Elle tombe après ton plan actuel : aucune séance ne change."], warnings };
   }
+  const notes = input.date < base.start ? ["Elle tombe avant le début de ton plan : seule la récupération peut le modifier."] : [];
   const others = secondaries.filter((r) => r.id !== input.id);
   const race = {
     id: input.id ?? Number.MAX_SAFE_INTEGER,
@@ -84,7 +85,7 @@ export async function previewRace(input: RaceInput): Promise<RacePreview> {
     since: secondaries.find((r) => r.id === input.id)?.since ?? today,
   };
   const before = applyRaces(base.sessions, others, base);
-  return { changes: diffSessions(before, applyRaces(base.sessions, [...others, race], base)), notes: [], warnings };
+  return { changes: diffSessions(before, applyRaces(base.sessions, [...others, race], base)), notes, warnings };
 }
 
 export async function saveRace(input: RaceInput): Promise<void> {

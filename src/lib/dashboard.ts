@@ -1,7 +1,7 @@
 import "server-only";
-import { and, asc, desc, eq, gte } from "drizzle-orm";
+import { asc, desc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
-import { activities, goals, plannedSessions, settings, trainingPlans, weeklyReports } from "@/db/schema";
+import { activities, goals, settings, trainingPlans, weeklyReports } from "@/db/schema";
 import { requireAuth } from "./auth";
 import { addDays, dayAsDate, isoWeek, parisMidnight, weekStartOf } from "./dates";
 
@@ -26,7 +26,6 @@ export type DashboardData = {
   kpis: {
     current: WeekTotals & { avgPaceSPerKm: number | null };
     previous: (WeekTotals & { avgPaceSPerKm: number | null }) | null;
-    sessionsPlanned: number | null;
   };
   /** 8 semaines, de la plus ancienne (S-7) à la semaine en cours (S-0). */
   volume: { label: string; km: number }[];
@@ -84,7 +83,7 @@ export async function getDashboard(at?: Date): Promise<DashboardData> {
       .orderBy(desc(goals.raceDate))
       .limit(1),
     db
-      .select({ id: trainingPlans.id, startDate: trainingPlans.startDate, weeks: trainingPlans.weeks })
+      .select({ startDate: trainingPlans.startDate, weeks: trainingPlans.weeks })
       .from(trainingPlans)
       .where(eq(trainingPlans.active, true))
       .orderBy(desc(trainingPlans.startDate))
@@ -104,22 +103,13 @@ export async function getDashboard(at?: Date): Promise<DashboardData> {
   const current = byWeek.get(weekStart)!;
   const prev = byWeek.get(addDays(weekStart, -7))!;
 
-  // Plan : semaine en cours et nombre de séances prévues.
+  // Plan : semaine en cours.
   const p = plan[0];
   let currentPlanWeek: number | null = null;
-  let sessionsPlanned: number | null = null;
   if (p) {
     const diffDays = Math.round((dayAsDate(weekStart).getTime() - dayAsDate(weekStartOf(dayAsDate(p.startDate))).getTime()) / 86400000);
     const w = Math.floor(diffDays / 7) + 1;
-    if (w >= 1 && w <= p.weeks) {
-      currentPlanWeek = w;
-      sessionsPlanned = (
-        await db
-          .select({ id: plannedSessions.id })
-          .from(plannedSessions)
-          .where(and(eq(plannedSessions.planId, p.id), eq(plannedSessions.week, w)))
-      ).length;
-    }
+    if (w >= 1 && w <= p.weeks) currentPlanWeek = w;
   }
 
   const r = lastReport[0];
@@ -131,7 +121,6 @@ export async function getDashboard(at?: Date): Promise<DashboardData> {
     kpis: {
       current: { ...current, avgPaceSPerKm: pace(current) },
       previous: prev.sessions ? { ...prev, avgPaceSPerKm: pace(prev) } : null,
-      sessionsPlanned: sessionsPlanned || null,
     },
     volume: [...byWeek.values()].map((t, i) => ({ label: `S-${7 - i}`, km: t.distanceM / 1000 })),
     report: r

@@ -42,6 +42,10 @@ function relativeDay(today: string, ymd: string) {
   return n > 0 ? `dans ${n} jours` : `il y a ${-n} jours`;
 }
 
+/** Semaines du plan, puis celles de récupération. */
+const allWeeks = (plan: PlanView) => [...plan.weeks, ...plan.recovery];
+const isCurrent = (w: PlanWeek, today: string) => today >= w.start && today < addDays(w.start, 7);
+
 type Search = { s?: string | string[] };
 
 export default function PlanPage({ searchParams }: PageProps<"/plan">) {
@@ -58,7 +62,8 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const { goal, plan, nextRace, goalChanged, draft } = await getPlanPage();
   const wanted = Number(typeof sp.s === "string" ? sp.s : NaN);
-  const selected = plan?.weeks.flatMap((w) => w.sessions).find((s) => s.id === wanted) ?? plan?.next ?? null;
+  const wantedSession = plan && allWeeks(plan).flatMap((w) => w.sessions).find((s) => s.id === wanted);
+  const selected = wantedSession ?? plan?.next ?? null;
 
   return (
     <>
@@ -123,6 +128,7 @@ function TodayLine({ plan, race }: { plan: PlanView; race: PlanData["nextRace"] 
       <strong>{capital(fullDay.format(dayAsDate(plan.today)))}</strong>
       <span className="text-ink-soft">
         {plan.currentWeek ? ` · semaine ${plan.currentWeek} sur ${plan.weeks.length}` : ""}
+        {plan.recovery.some((w) => isCurrent(w, plan.today)) ? " · récupération" : ""}
       </span>
       {race && (
         <span className="block">
@@ -262,7 +268,7 @@ function Grid({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
           </tr>
         </thead>
         <tbody>
-          {byMonth(plan.weeks).map((g) => (
+          {byMonth(allWeeks(plan)).map((g) => (
             <Fragment key={g.month}>
               <tr>
                 <th
@@ -274,7 +280,7 @@ function Grid({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                 </th>
               </tr>
               {g.weeks.map((w) => {
-                const current = w.number === plan.currentWeek;
+                const current = isCurrent(w, plan.today);
                 return (
                   <tr
                     key={w.number}
@@ -284,7 +290,7 @@ function Grid({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                     <th scope="row" className="pl-1 text-left leading-tight">
                       <span className="block text-[15px] font-bold whitespace-nowrap">{weekRange(w.start)}</span>
                       <span className={`block text-[13px] font-semibold ${current ? "text-pink" : "text-ink-soft"}`}>
-                        {current ? "Cette semaine" : `Semaine ${w.number}`}
+                        {current ? "Cette semaine" : w.number > plan.weeks.length ? "Récupération" : `Semaine ${w.number}`}
                       </span>
                     </th>
                     {DAYS.map((d, i) => (
@@ -346,14 +352,14 @@ function DayCell({ date, today, session: s, selectedId }: { date: string; today:
 
 /** Même calendrier en liste : téléphones. */
 function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
-  const focus = plan.currentWeek ?? 1;
+  const focus = allWeeks(plan).find((w) => isCurrent(w, plan.today))?.number ?? 1;
   return (
     <section aria-label="Séances par semaine" className="flex flex-col gap-2 md:hidden">
-      {byMonth(plan.weeks).map((g) => (
+      {byMonth(allWeeks(plan)).map((g) => (
         <Fragment key={g.month}>
           <h2 className="mt-3 font-display text-sm tracking-[3px] text-cyan uppercase first:mt-0">{g.month}</h2>
           {g.weeks.map((w) => {
-            const current = w.number === plan.currentWeek;
+            const current = isCurrent(w, plan.today);
             return (
               <details
                 key={w.number}
@@ -367,14 +373,15 @@ function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                     </span>
                     {weekRange(w.start)}
                     <span className={`ml-2 text-sm font-semibold ${current ? "text-pink" : "text-ink-soft"}`}>
-                      {current ? "cette semaine" : `sem. ${w.number}`}
+                      {current ? "cette semaine" : w.number > plan.weeks.length ? "récupération" : `sem. ${w.number}`}
                     </span>
                   </span>
                   <span className="shrink-0 font-display text-[13px]">
                     <WeekKm week={w} today={plan.today} /> km
                   </span>
                 </summary>
-                <ul className="flex flex-col gap-2 pb-3.5">
+                {w.sessions.length === 0 && <p className="pb-3.5 text-ink-soft">Repos : ne cours pas cette semaine.</p>}
+                <ul className="flex flex-col gap-2 pb-3.5 empty:hidden">
                   {w.sessions.map((s) => (
                     <li key={s.id}>
                       <Link
