@@ -1,5 +1,6 @@
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { Adjustment } from "@/components/adjustment";
 import { SyncButton } from "@/components/sync-button";
 import { getPlan, type PlanView } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
@@ -50,6 +51,7 @@ async function Dashboard() {
   const [data, plan] = await Promise.all([getDashboard(), getPlan()]);
   return (
     <DashboardView data={data}>
+      {plan?.adjustment && <Adjustment {...plan.adjustment} />}
       <NextSession plan={plan} hasGoal={data.goal !== null} />
     </DashboardView>
   );

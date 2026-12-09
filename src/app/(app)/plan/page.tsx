@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Fragment, Suspense, type CSSProperties } from "react";
 import Link from "next/link";
+import { Adjustment } from "@/components/adjustment";
 import { addDays, dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getPlanPage, type PlanGoal, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
 import { getZones, sessionTarget } from "@/lib/zones";
-import { adjustmentAction } from "./actions";
 import { PlanForm } from "./plan-form";
 
 export const metadata: Metadata = { title: "Plan" };
@@ -466,35 +466,6 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
           Pas de course trouvée. Ne cherche pas à la rattraper en doublant : reprends à la prochaine séance.
         </p>
       )}
-    </section>
-  );
-}
-
-function Adjustment({ doneM, plannedM, done, planned }: NonNullable<PlanView["adjustment"]>) {
-  return (
-    <section className="flex flex-col gap-3 border-l-[3px] border-pink bg-pink/[0.07] px-[18px] py-4">
-      <h2 className="font-display text-sm tracking-[3px] text-pink">AJUSTEMENT // PROPOSÉ</h2>
-      <p className="leading-snug">
-        La semaine dernière, tu as fait {done} séance{done > 1 ? "s" : ""} sur {planned}, soit {formatKm(doneM)} sur{" "}
-        {formatKm(plannedM)} prévus. Je te propose de repartir un peu plus bas, puis de remonter progressivement jusqu’à la
-        course.
-      </p>
-      <form action={adjustmentAction} className="flex flex-wrap gap-2">
-        <button
-          name="answer"
-          value="accept"
-          className="min-h-11 cursor-pointer bg-pink px-3.5 text-sm font-bold tracking-[2px] text-night"
-        >
-          ACCEPTER
-        </button>
-        <button
-          name="answer"
-          value="keep"
-          className="min-h-11 cursor-pointer border border-pink px-3.5 text-sm font-bold tracking-[2px] text-pink hover:bg-pink/10"
-        >
-          GARDER L’ORIGINAL
-        </button>
-      </form>
     </section>
   );
 }
