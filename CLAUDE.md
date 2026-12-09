@@ -124,6 +124,9 @@ Navigation (menu en haut, identique partout) : Dashboard · Plan · Rapports · 
 
 - Site privé : mot de passe unique `APP_PASSWORD` → cookie de session signé (HMAC, `SESSION_SECRET`, 30 jours). Vérifié par `src/proxy.ts` **et** par `requireAuth()` (`src/lib/auth.ts`) dans chaque accès aux données, Server Action et Route Handler.
 - Seules routes publiques : `/login` et `/api/cron/*` (protégées par `Authorization: Bearer $CRON_SECRET`, envoyé automatiquement par Vercel Cron).
+- Anti-force brute (`src/lib/login-limit.ts`, table `login_attempts`) : 5 essais par IP sur 15 min, comptés **avant** de vérifier le mot de passe. L'IP est stockée en HMAC, jamais en clair. Si la base ne répond pas, la connexion est refusée.
+- En-têtes de sécurité (CSP, X-Frame-Options…) dans `next.config.ts`. Tout nouveau domaine appelé par le navigateur doit être ajouté à la CSP (aujourd'hui : `tiles.openfreemap.org` pour la carte).
+- Client `postgres` : garder `max_pipeline: 1` (`src/db/index.ts`), sinon les requêtes simultanées se figent dans le pooler Supabase.
 - RLS activée sur toutes les tables Supabase (l'API REST publique ne voit rien).
 - Variables d'environnement Vercel nécessaires : `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`, `GARMIN_API_KEY` (+ plus tard `ANTHROPIC_API_KEY`).
 - Clé Garmin : saisie dans Config, vérifiée auprès de Garmin puis stockée chiffrée (AES-256-GCM, `src/lib/crypto.ts`, clé `ENCRYPTION_KEY`) dans `settings.garmin_api_key_enc`. Elle a priorité sur `GARMIN_API_KEY` (`src/lib/garmin/key.ts`). La base étant partagée entre local et prod, `ENCRYPTION_KEY` doit être identique des deux côtés, sinon la clé enregistrée est illisible et on retombe sur `GARMIN_API_KEY`.

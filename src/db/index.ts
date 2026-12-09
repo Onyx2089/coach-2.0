@@ -17,6 +17,9 @@ function createClient() {
     // Pas de requête de découverte des types à l'ouverture de chaque connexion :
     // inutile ici (aucune colonne tableau) et source de blocages via le pooler.
     fetch_types: false,
+    // Une seule requête à la fois par connexion : enchaînées sans attendre la réponse,
+    // elles se figent dans le pooler dès que la charge dépasse le nombre de connexions.
+    max_pipeline: 1,
   });
 }
 

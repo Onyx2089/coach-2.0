@@ -227,3 +227,11 @@ export const coachMessages = pgTable(
   },
   (t) => [index("coach_messages_created_at_idx").on(t.createdAt)],
 ).enableRLS();
+
+/** Essais de connexion par adresse IP (empreinte, jamais l'IP brute) : anti-force brute. */
+export const loginAttempts = pgTable("login_attempts", {
+  /** HMAC-SHA256 de l'IP, voir src/lib/login-limit.ts. */
+  ipHash: text("ip_hash").primaryKey(),
+  count: integer("count").notNull(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+}).enableRLS();
