@@ -38,11 +38,15 @@ function raceDescription(r: SecondaryRace): string {
     : "But : la finir. Pars tranquille et garde de la marge : ta priorité reste ta course principale.";
 }
 
-/** Séances que la course remplace : celle du même jour, la sortie longue à un jour près, sinon la plus proche. */
+/**
+ * Séances que la course remplace : celle du même jour et la sortie longue voisine (à un jour près, ou
+ * deux si la course est longue elle aussi), sinon la séance la plus proche.
+ */
 function replacedBy(race: SecondaryRace, sessions: DatedSession[]): Set<number> {
   const free = sessions.filter((s) => s.type !== "course" && s.date >= race.since);
   const gap = (s: DatedSession) => Math.abs(dayDiff(race.date, s.date));
-  const direct = free.filter((s) => gap(s) === 0 || (s.type === "sortie_longue" && gap(s) <= 1));
+  const reach = (s: DatedSession) => (race.distanceM >= s.distanceM / 2 ? 2 : 1);
+  const direct = free.filter((s) => gap(s) === 0 || (s.type === "sortie_longue" && gap(s) <= reach(s)));
   if (direct.length) return new Set(direct.map((s) => s.id));
   const [nearest] = free.filter((s) => gap(s) <= 3).sort((a, b) => gap(a) - gap(b) || a.date.localeCompare(b.date));
   return new Set(nearest ? [nearest.id] : []);
@@ -60,8 +64,8 @@ function applyRace(sessions: DatedSession[], race: SecondaryRace): DatedSession[
       if (s.type === "course" || s.date < race.since) return s;
       const d = dayDiff(race.date, s.date);
       if (d < 0 && d >= -6) {
-        // Pour viser un temps, la dernière séance avant la course est courte.
-        const distanceM = timed && d >= -3 ? Math.min(s.distanceM, 4000) : s.distanceM;
+        // La veille d'une course, séance courte ; pour viser un temps, dès trois jours avant.
+        const distanceM = d >= (timed ? -3 : -1) ? Math.min(s.distanceM, 4000) : s.distanceM;
         if (s.type === "fractionne") {
           return { ...s, type: "footing", distanceM, description: `${NO_QUALITY} tu cours « ${race.name} » cette semaine.` };
         }
