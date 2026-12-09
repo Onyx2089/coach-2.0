@@ -66,7 +66,7 @@ export async function getDashboard(at?: Date): Promise<DashboardData> {
       .from(activities)
       .where(gte(activities.startedAt, parisMidnight(firstWeek)))
       .orderBy(asc(activities.startedAt)),
-    db.select({ lastSyncAt: settings.garminLastSyncAt }).from(settings).where(eq(settings.id, 1)),
+    db.select({ lastSyncAt: settings.garminLastSyncAt, keyEnc: settings.garminApiKeyEnc }).from(settings).where(eq(settings.id, 1)),
     db
       .select({
         weekStart: weeklyReports.weekStart,
@@ -127,7 +127,7 @@ export async function getDashboard(at?: Date): Promise<DashboardData> {
 
   return {
     week: { number: isoWeek(weekStart), start: dayAsDate(weekStart), end: dayAsDate(addDays(weekStart, 6)) },
-    garmin: { configured: Boolean(process.env.GARMIN_API_KEY), lastSyncAt: settingsRow[0]?.lastSyncAt ?? null },
+    garmin: { configured: Boolean(process.env.GARMIN_API_KEY || settingsRow[0]?.keyEnc), lastSyncAt: settingsRow[0]?.lastSyncAt ?? null },
     kpis: {
       current: { ...current, avgPaceSPerKm: pace(current) },
       previous: prev.sessions ? { ...prev, avgPaceSPerKm: pace(prev) } : null,

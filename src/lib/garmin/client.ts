@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveGarminKey } from "./key";
 
 // Client minimal de la Garmin Connect Personal API (lecture seule).
 // Doc : https://developer.garmin.com/gc-developer-program/personal/personal-api
@@ -21,10 +22,20 @@ export class GarminError extends Error {
 
 let cached: { token: string; expMs: number } | null = null;
 
-function apiKey(): string {
-  const key = process.env.GARMIN_API_KEY?.trim();
-  if (!key) throw new GarminError("GARMIN_API_KEY manquante");
+async function apiKey(): Promise<string> {
+  const { key } = await resolveGarminKey();
+  if (!key) throw new GarminError("Clé API Garmin manquante (écran Config ou GARMIN_API_KEY)");
   return key;
+}
+
+/** Oublie le jeton en cache (après un changement de clé). */
+export function resetGarminToken() {
+  cached = null;
+}
+
+/** Demande un jeton avec cette clé, sans le mettre en cache : sert au bouton « Tester ». */
+export async function testGarminKey(key: string): Promise<void> {
+  await requestToken(key);
 }
 
 function jwtExpMs(token: string): number {
@@ -60,9 +71,15 @@ async function getToken(): Promise<string> {
   // Marge de 5 min avant l'expiration.
   if (cached && cached.expMs - 5 * 60 * 1000 > Date.now()) return cached.token;
 
+  const token = await requestToken(await apiKey());
+  cached = { token, expMs: jwtExpMs(token) };
+  return token;
+}
+
+async function requestToken(key: string): Promise<string> {
   const res = await fetchRetry(BASE_URL + TOKEN_PATH, {
     method: "POST",
-    headers: { Authorization: `ApiKey ${apiKey()}`, Accept: "*/*" },
+    headers: { Authorization: `ApiKey ${key}`, Accept: "*/*" },
     cache: "no-store",
   });
   if (!res.ok) {
@@ -73,9 +90,7 @@ async function getToken(): Promise<string> {
       res.status,
     );
   }
-  const token = (await res.text()).trim();
-  cached = { token, expMs: jwtExpMs(token) };
-  return token;
+  return (await res.text()).trim();
 }
 
 async function get<T>(path: string, params?: Record<string, string | number | undefined>): Promise<T> {
