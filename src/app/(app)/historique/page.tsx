@@ -260,13 +260,12 @@ function Detail({ run }: { run: RunDetail }) {
         </p>
       </form>
 
-      <span
-        aria-disabled="true"
-        className="flex min-h-11 cursor-not-allowed items-center justify-center border border-cyan/40 font-bold tracking-[2px] text-cyan/40 line-through decoration-pink/70"
-        title="Bientôt disponible"
+      <Link
+        href={`/seance/${run.id}`}
+        className="flex min-h-11 items-center justify-center border border-cyan font-bold tracking-[2px] text-cyan no-underline hover:bg-cyan/10 hover:text-cyan"
       >
         VOIR LA SÉANCE COMPLÈTE ›
-      </span>
+      </Link>
     </aside>
   );
 }

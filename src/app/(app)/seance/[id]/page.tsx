@@ -1,0 +1,209 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { RunCharts } from "@/components/run-charts";
+import { formatDuration, formatKm, formatPace } from "@/lib/format";
+import { RUN_TYPES } from "@/lib/history";
+import { getRunPage, type RunPage } from "@/lib/run";
+
+export const metadata: Metadata = { title: "Séance" };
+
+const badgeFmt = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Paris",
+});
+
+export default function SessionPage({ params }: PageProps<"/seance/[id]">) {
+  return (
+    <main className="flex flex-col gap-6">
+      <Suspense fallback={<div className="h-[900px] animate-pulse border border-line bg-panel/60" aria-busy="true" />}>
+        <Session params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Session({ params }: { params: PageProps<"/seance/[id]">["params"] }) {
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) notFound();
+  const run = await getRunPage(Number(id));
+  if (!run) notFound();
+  const t = RUN_TYPES.find((x) => x.key === run.type)!;
+
+  const kpis = [
+    { label: "Distance", value: formatKm(run.distanceM).toUpperCase() },
+    { label: "Durée", value: formatDuration(run.durationS).toUpperCase() },
+    { label: "Allure", value: run.avgPaceSPerKm ? formatPace(run.avgPaceSPerKm) : "—" },
+    { label: "FC moy. / max", value: run.avgHr ? `${run.avgHr}${run.maxHr ? ` / ${run.maxHr}` : ""}` : "—" },
+    { label: "Dénivelé", value: run.elevationGainM !== null ? `+${Math.round(run.elevationGainM)} M` : "—" },
+    { label: "Cadence", value: run.avgCadence ? `${run.avgCadence} PPM` : "—" },
+  ];
+
+  return (
+    <>
+      <div>
+        <Link href={`/historique?seance=${run.id}`} className="text-sm font-bold tracking-[2px] no-underline">
+          ‹ RETOUR AUX ARCHIVES
+        </Link>
+        <div className="mt-2 flex flex-wrap items-baseline gap-3">
+          <h1 className="glitch font-display text-[36px] tracking-[2px] text-white uppercase">{t.label}</h1>
+          <span className="border px-2.5 py-0.5 text-sm font-bold tracking-[1px] uppercase" style={{ borderColor: t.color, color: t.color }}>
+            {badgeFmt.format(run.startedAt).replace(/\//g, ".").replace(" ", " · ")}
+          </span>
+          {run.name && <span className="text-[15px] text-ink-soft">{run.name}</span>}
+        </div>
+      </div>
+
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+        {kpis.map((k) => (
+          <div key={k.label} className="border border-line bg-panel/80 p-3.5">
+            <dt className="text-[13px] tracking-[2px] text-ink-soft uppercase">{k.label}</dt>
+            <dd className="mt-1 font-display text-[22px] font-extrabold">{k.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="flex flex-wrap gap-5">
+        <section className="min-w-0 flex-[1_1_420px] border border-cyan bg-[#070618] p-[18px] shadow-[0_0_18px_color-mix(in_srgb,var(--color-cyan)_27%,transparent)]">
+          <h2 className="mb-2.5 font-display text-[15px] tracking-[3px] text-cyan">TRACÉ GPS</h2>
+          {run.track ? <Track track={run.track} /> : <p className="text-ink-soft">Pas de tracé GPS (tapis ?).</p>}
+        </section>
+
+        <section className="panel min-w-0 flex-[1_1_420px] p-[18px]" style={{ ["--glow" as string]: "var(--color-pink)" }}>
+          <h2 className="mb-2.5 font-display text-[15px] tracking-[3px] text-pink">ALLURE &amp; FC</h2>
+          {run.charts ? <RunCharts {...run.charts} /> : <p className="text-ink-soft">Pas de courbes pour cette séance.</p>}
+        </section>
+      </div>
+
+      <div className="flex flex-wrap items-start gap-5">
+        <Splits splits={run.splits} />
+        <section className="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5 border-l-[3px] border-pink bg-pink/[0.07] p-[18px]">
+          <h2 className="font-display text-[15px] tracking-[3px] text-pink">CLAUDE // ANALYSE</h2>
+          {run.claudeNote ? (
+            run.claudeNote.split(/\n\s*\n/).map((p, i) => (
+              <p key={i} className="leading-normal">
+                {p}
+              </p>
+            ))
+          ) : (
+            <p className="leading-normal text-ink-soft">
+              Pas encore d’analyse pour cette séance. Demande-la à Claude Code : elle s’affichera ici et dans
+              l’historique.
+            </p>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function Track({ track }: { track: NonNullable<RunPage["track"]> }) {
+  const W = 480;
+  const H = 300;
+  const M = 24;
+  // Points normalisés : le plus grand côté vaut 1. Mise à l'échelle en gardant les proportions, centrée.
+  const wN = track.aspect >= 1 ? 1 : track.aspect;
+  const hN = track.aspect >= 1 ? 1 / track.aspect : 1;
+  const unit = Math.min((W - 2 * M) / wN, (H - 2 * M) / hN);
+  const ox = (W - wN * unit) / 2;
+  const oy = (H - hN * unit) / 2;
+  const pts = track.points.map(([x, y]) => [ox + x * unit, oy + y * unit] as const);
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const [sx, sy] = pts[0];
+  const [ex, ey] = pts[pts.length - 1];
+  const loop = Math.hypot(ex - sx, ey - sy) < 12;
+
+  return (
+    <>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Tracé GPS de la sortie">
+        <path d={d} fill="none" stroke="var(--color-cyan)" strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" opacity={0.25} />
+        <path d={d} fill="none" stroke="var(--color-cyan)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={ex} cy={ey} r={7} fill="var(--color-pink)" stroke="#070618" strokeWidth={2} />
+        <circle cx={sx} cy={sy} r={loop ? 4 : 7} fill="var(--color-green)" stroke="#070618" strokeWidth={2} />
+      </svg>
+      <ul className="mt-1.5 flex gap-4 text-sm text-ink-soft">
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-2.5 rounded-full bg-green" /> Départ
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-2.5 rounded-full bg-pink" /> Arrivée
+        </li>
+        <li>Nord en haut · sans fond de carte</li>
+      </ul>
+    </>
+  );
+}
+
+function Splits({ splits }: { splits: RunPage["splits"] }) {
+  if (splits.length === 0) {
+    return (
+      <section className="min-w-0 flex-[2_1_460px] border border-line bg-panel/80 p-[18px]">
+        <h2 className="font-display text-[15px] tracking-[3px] text-cyan">SPLITS // KM PAR KM</h2>
+        <p className="mt-2 text-ink-soft">Pas de splits pour cette séance.</p>
+      </section>
+    );
+  }
+  const full = splits.filter((s) => s.distanceM >= 900);
+  const ref = full.length ? full : splits;
+  const slow = Math.max(...ref.map((s) => s.paceSPerKm));
+  const fast = Math.min(...ref.map((s) => s.paceSPerKm));
+  const fastest = full.length ? full.reduce((a, b) => (b.paceSPerKm < a.paceSPerKm ? b : a)).km : null;
+
+  return (
+    <section className="min-w-0 flex-[2_1_460px] border border-line bg-panel/80 p-[18px]">
+      <h2 className="mb-2.5 font-display text-[15px] tracking-[3px] text-cyan">SPLITS // KM PAR KM</h2>
+      <table className="w-full border-separate border-spacing-y-1 text-[15px]">
+        <thead>
+          <tr className="text-left text-[12px] tracking-[2px] text-ink-soft">
+            <th scope="col" className="w-14 font-normal">KM</th>
+            <th scope="col" className="font-normal">
+              <span className="sr-only">Barre d’allure</span>
+            </th>
+            <th scope="col" className="w-14 text-right font-normal">ALLURE</th>
+            <th scope="col" className="w-14 text-right font-normal">FC</th>
+            <th scope="col" className="w-16 text-right font-normal">D+ / D−</th>
+          </tr>
+        </thead>
+        <tbody>
+          {splits.map((s) => {
+            const pct = slow === fast ? 70 : 30 + ((slow - Math.min(Math.max(s.paceSPerKm, fast), slow)) / (slow - fast)) * 70;
+            const partial = s.distanceM < 900;
+            return (
+              <tr key={s.km}>
+                <th scope="row" className="text-left font-normal text-ink-soft">
+                  {partial ? `+${s.distanceM} m` : `KM${s.km}`}
+                </th>
+                <td className="px-2" aria-hidden="true">
+                  <span className="block h-2 bg-grid">
+                    <span
+                      className="block h-full rounded-r-[4px]"
+                      style={{
+                        width: `${pct}%`,
+                        background: s.km === fastest ? "var(--color-pink)" : "var(--color-cyan)",
+                        opacity: partial ? 0.5 : 1,
+                      }}
+                    />
+                  </span>
+                </td>
+                <td className="text-right font-bold">{formatPace(s.paceSPerKm)}</td>
+                <td className="text-right text-ink-soft">{s.avgHr ?? "—"}</td>
+                <td className="text-right text-sm text-ink-soft">
+                  {s.elevGainM}/{s.elevLossM}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-ink-soft">
+        Barre plus longue = plus rapide{fastest ? ` · en rose : km le plus rapide (KM${fastest})` : ""}. Dénivelé par km en
+        mètres, estimé à partir de l’altitude (le total en haut est celui de Garmin).
+      </p>
+    </section>
+  );
+}

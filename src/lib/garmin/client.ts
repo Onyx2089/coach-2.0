@@ -162,3 +162,11 @@ export async function listActivities(opts: {
   }
   return all;
 }
+
+/** Détail d'une activité : courbes (FC, vitesse, distance, altitude…) et tracé GPS. */
+export async function getActivityDetails(garminId: string): Promise<import("./details").GarminDetails> {
+  return get(`/activity-service/activity/${encodeURIComponent(garminId)}/details`, {
+    maxChartSize: 2000,
+    maxPolylineSize: 4000,
+  });
+}

@@ -73,12 +73,18 @@ export const activities = pgTable(
     maxHr: smallint("max_hr"),
     elevationGainM: real("elevation_gain_m"),
     avgCadence: smallint("avg_cadence"),
-    /** Splits km par km : [{ km, durationS, avgHr, elevationM }]. */
+    /** Splits km par km : [{ km, distanceM, durationS, avgHr, elevGainM, elevLossM }]. */
     splits: jsonb("splits"),
     /** Temps passé par zone FC (secondes) : { z1, z2, z3, z4, z5 }. */
     hrZones: jsonb("hr_zones"),
-    /** Tracé GPS encodé (polyline). */
+    /** Tracé GPS encodé (format « encoded polyline » de Google, précision 1e-5). */
     polyline: text("polyline"),
+    /**
+     * Courbes de la séance, sous-échantillonnées (~300 points) :
+     * { d: distance m, t: temps s, hr: bpm, v: vitesse m/s, el: altitude m } (tableaux parallèles).
+     * `{}` si Garmin n'a pas de détail ; NULL tant que le détail n'a pas été récupéré.
+     */
+    streams: jsonb("streams"),
     /** Réponse brute de l'API Garmin, pour pouvoir recalculer plus tard. */
     raw: jsonb("raw"),
     /** Courte analyse de la séance par Claude. */

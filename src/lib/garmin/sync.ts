@@ -1,8 +1,9 @@
 import "server-only";
-import { sql } from "drizzle-orm";
+import { asc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { activities, settings } from "@/db/schema";
-import { listActivities, type GarminActivitySummary } from "./client";
+import { getActivityDetails, listActivities, type GarminActivitySummary } from "./client";
+import { parseDetails } from "./details";
 
 type RunType = (typeof activities.$inferInsert)["type"];
 
@@ -60,7 +61,47 @@ export function toActivityRow(a: GarminActivitySummary): typeof activities.$infe
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
-export type SyncResult = { fetched: number; runs: number; upserted: number; from: string; to: string };
+export type SyncResult = {
+  fetched: number;
+  runs: number;
+  upserted: number;
+  /** Séances dont le détail (tracé, splits, courbes) vient d'être récupéré. */
+  detailed: number;
+  /** Séances dont le détail reste à récupérer (budget de temps dépassé). */
+  detailsPending: number;
+  from: string;
+  to: string;
+};
+
+/**
+ * Récupère le détail des séances qui ne l'ont pas encore, dans la limite d'un budget de temps
+ * (la fonction Vercel est coupée à 60 s). Les séances restantes passeront à la synchro suivante.
+ */
+export async function syncDetails({ budgetMs = 35_000 } = {}): Promise<{ detailed: number; pending: number }> {
+  const deadline = Date.now() + budgetMs;
+  const todo = await db
+    .select({ id: activities.id, garminId: activities.garminId })
+    .from(activities)
+    .where(isNull(activities.streams))
+    .orderBy(asc(activities.startedAt));
+
+  let detailed = 0;
+  for (const a of todo) {
+    if (Date.now() > deadline) break;
+    try {
+      const { splits, streams, polyline } = parseDetails(await getActivityDetails(a.garminId));
+      await db
+        .update(activities)
+        .set({ splits, streams, polyline, updatedAt: new Date() })
+        .where(eq(activities.id, a.id));
+      detailed += 1;
+    } catch (e) {
+      // Une séance en échec ne bloque pas les autres ; elle sera retentée.
+      console.error(`[garmin] détail ${a.garminId} :`, e instanceof Error ? e.message : e);
+    }
+  }
+  return { detailed, pending: todo.length - detailed };
+}
 
 /**
  * Récupère les courses des `days` derniers jours et les enregistre (insert ou mise à jour).
@@ -105,5 +146,15 @@ export async function syncGarmin({ days = 14 }: { days?: number } = {}): Promise
     .values({ id: 1, garminLastSyncAt: new Date() })
     .onConflictDoUpdate({ target: settings.id, set: { garminLastSyncAt: new Date() } });
 
-  return { fetched: list.length, runs: runs.length, upserted, from: ymd(from), to: ymd(to) };
+  const details = await syncDetails();
+
+  return {
+    fetched: list.length,
+    runs: runs.length,
+    upserted,
+    detailed: details.detailed,
+    detailsPending: details.pending,
+    from: ymd(from),
+    to: ymd(to),
+  };
 }

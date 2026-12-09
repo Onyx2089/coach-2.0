@@ -38,7 +38,10 @@ function NavLinks({ pathname }: { pathname: string | null }) {
           );
         }
         const current =
-          pathname !== null && (href === "/" ? pathname === "/" : pathname.startsWith(href));
+          pathname !== null &&
+          (href === "/"
+            ? pathname === "/"
+            : pathname.startsWith(href) || (href === "/historique" && pathname.startsWith("/seance")));
         return (
           <Link
             key={href}
