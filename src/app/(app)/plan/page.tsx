@@ -522,7 +522,7 @@ function Progress({ plan }: { plan: PlanView }) {
       </div>
       <p className="mt-2.5 text-[15px] text-ink-soft">
         {n === 0
-          ? `Le plan commence le ${longDate.format(dayAsDate(plan.startDate))}. D’ici là, quelques footings faciles suffisent.`
+          ? `Première séance le ${longDate.format(dayAsDate(plan.next?.date ?? plan.startDate))}. D’ici là, quelques footings faciles suffisent.`
           : plan.due === 0
             ? "Aucune séance passée pour l’instant."
             : `${plan.done} séance${plan.done > 1 ? "s" : ""} faite${plan.done > 1 ? "s" : ""} sur ${plan.due}`}
