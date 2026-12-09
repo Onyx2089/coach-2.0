@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Charte « cyberpunk néon » de Foulée (voir CLAUDE.md §5). */
+/* Charte « cyberpunk néon » de Coach 2.0 (voir CLAUDE.md §5). */
 @theme {
   --color-night: #0a0820;
   --color-grid: #1a1640;

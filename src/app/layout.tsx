@@ -21,7 +21,7 @@ const shareTechMono = Share_Tech_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Foulée", template: "%s · Foulée" },
+  title: { default: "Coach 2.0", template: "%s · Coach 2.0" },
   description: "Suivi de course Garmin et comptes rendus hebdo par Claude.",
   robots: { index: false, follow: false },
 };

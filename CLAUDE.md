@@ -1,4 +1,4 @@
-# Projet « Foulée » — contexte pour Claude Code
+# Projet « Coach 2.0 » — contexte pour Claude Code
 
 > Export d'une discussion avec Claude (8 décembre 2026), installé comme `CLAUDE.md` à la racine du projet.
 
@@ -66,7 +66,7 @@ Nom de domaine : ~10 €/an (.fr ou .com), à prendre chez OVH ou ailleurs.
 Maquettes sur le canevas Claude Design : https://claude.ai/artifact/HauTKE6oDkiCdzLdCFNEHP
 Les sources HTML des maquettes sont dans `Design/maquettes/project/` (extraites de `maquettes-foulee.zip`). Les chiffres affichés sont des données d'exemple.
 
-Nom provisoire de l'appli : **Foulée**.
+Nom de l'appli : **Coach 2.0** (remplace « Foulée », nom des maquettes ; le cookie `foulee_session` et le paquet `foulee` gardent l'ancien nom).
 
 | Fichier | Écran | Contenu |
 |---|---|---|

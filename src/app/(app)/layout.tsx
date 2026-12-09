@@ -8,10 +8,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <header className="flex items-center justify-between gap-4">
         <Link
           href="/"
-          aria-label="Foulée, retour au dashboard"
-          className="flex min-h-11 items-center font-display text-[26px] font-extrabold tracking-[3px] text-pink no-underline [text-shadow:0_0_12px_var(--color-pink)] hover:text-pink"
+          aria-label="Coach 2.0, retour au dashboard"
+          className="flex min-h-11 items-center font-display text-[22px] font-extrabold whitespace-nowrap sm:text-[26px] tracking-[3px] text-pink no-underline [text-shadow:0_0_12px_var(--color-pink)] hover:text-pink"
         >
-          FOULÉE//
+          COACH 2.0
         </Link>
         <MainNav>
           <form action={logout}>

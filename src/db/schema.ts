@@ -1,4 +1,4 @@
-// Schéma de la base Foulée (Supabase / PostgreSQL, via Drizzle).
+// Schéma de la base Coach 2.0 (Supabase / PostgreSQL, via Drizzle).
 // Appli mono-utilisateur : pas de table users, `settings` a une seule ligne.
 // RLS activée sur toutes les tables, sans policy : l'API REST publique de Supabase (clé anon)
 // ne voit rien ; l'appli passe par Postgres avec le rôle propriétaire, non soumis à la RLS.
