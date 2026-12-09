@@ -11,7 +11,7 @@ type Props = {
   fallback: ReactNode;
 };
 
-/** Carte néon (MapLibre + OpenFreeMap) avec le tracé de la séance en surbrillance. */
+/** Carte néon fixe (MapLibre + OpenFreeMap) avec le tracé de la séance en surbrillance. */
 export function NeonMap({ coords, fallback }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
@@ -40,17 +40,9 @@ export function NeonMap({ coords, fallback }: Props) {
           bounds,
           fitBoundsOptions: { padding: 36 },
           attributionControl: { compact: true },
-          cooperativeGestures: true,
-          locale: {
-            "CooperativeGesturesHandler.WindowsHelpText": "Ctrl + molette pour zoomer",
-            "CooperativeGesturesHandler.MacHelpText": "⌘ + molette pour zoomer",
-            "CooperativeGesturesHandler.MobileHelpText": "Deux doigts pour déplacer la carte",
-            "NavigationControl.ZoomIn": "Zoomer",
-            "NavigationControl.ZoomOut": "Dézoomer",
-            "NavigationControl.ResetBearing": "Réorienter vers le nord",
-          },
+          // Carte fixe : ni déplacement, ni zoom, ni défilement capturé.
+          interactive: false,
         });
-        map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
         map.on("error", (e) => console.warn("[carte]", e.error?.message ?? e));
 
         map.on("load", () => {
@@ -121,7 +113,7 @@ export function NeonMap({ coords, fallback }: Props) {
     <div
       ref={ref}
       role="region"
-      aria-label="Carte du parcours (Ctrl + molette pour zoomer)"
+      aria-label="Carte du parcours"
       className="neon-map h-[340px] w-full bg-night"
     />
   );
