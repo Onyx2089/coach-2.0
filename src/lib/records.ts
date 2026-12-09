@@ -19,6 +19,8 @@ export async function getRecordsPage(): Promise<RecordsPage> {
       startedAt: activities.startedAt,
       type: activities.type,
       distanceM: activities.distanceM,
+      durationS: activities.durationS,
+      elevationM: activities.elevationGainM,
       zones: activities.hrZones,
       // Distance et temps seulement : le reste des courbes est inutile ici.
       d: sql<unknown>`${activities.streams}->'d'`,
@@ -26,10 +28,11 @@ export async function getRecordsPage(): Promise<RecordsPage> {
     })
     .from(activities)
     .orderBy(asc(activities.startedAt));
-  const runs = rows.map(({ startedAt, d, t, zones, ...r }) => ({
+  const runs = rows.map(({ startedAt, d, t, zones, elevationM, ...r }) => ({
     ...r,
     date: parisDay(startedAt).ymd,
     hour: Number(hourFmt.format(startedAt)),
+    elevationM: elevationM ?? 0,
     zones: zones as Record<string, number> | null,
     d: numbers(d),
     t: numbers(t),

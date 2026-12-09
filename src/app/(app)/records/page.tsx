@@ -4,7 +4,7 @@ import Link from "next/link";
 import { addDays, dayAsDate, isoWeek } from "@/lib/dates";
 import { formatClock, formatKm } from "@/lib/format";
 import { getRecordsPage } from "@/lib/records";
-import type { Badge, Mark, Records } from "@/lib/training/records";
+import { BADGE_GROUPS, type Badge, type Mark, type Records } from "@/lib/training/records";
 
 export const metadata: Metadata = { title: "Records" };
 
@@ -77,11 +77,25 @@ async function RecordsScreen({ searchParams }: { searchParams: PageProps<"/recor
           </nav>
         </div>
         {shown.length ? (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3.5">
-            {shown.map((b) => (
-              <BadgeCard key={b.code} badge={b} />
-            ))}
-          </ul>
+          <div className="flex flex-col gap-6">
+            {BADGE_GROUPS.map((group) => {
+              const all = badges.filter((b) => b.group === group);
+              const list = shown.filter((b) => b.group === group);
+              if (!list.length) return null;
+              return (
+                <div key={group}>
+                  <h3 className="mb-2.5 text-sm font-bold tracking-[2px] text-ink-soft uppercase">
+                    {group} · {all.filter((b) => b.unlocked).length} / {all.length}
+                  </h3>
+                  <ul className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3.5">
+                    {list.map((b) => (
+                      <BadgeCard key={b.code} badge={b} />
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
         ) : (
           <p className="text-ink-soft">
             {tab === "debloques" ? "Aucun succès pour l’instant : le premier arrive à 5 km." : "Tu as tout débloqué !"}
@@ -100,6 +114,7 @@ function RecordCards({ records: r, today }: { records: Records; today: string })
     { label: "5 km", mark: r.km5, value: formatClock, detail: onDay, pace: 5 },
     { label: "10 km", mark: r.km10, value: formatClock, detail: onDay, pace: 10 },
     { label: "Semi", mark: r.half, value: formatClock, detail: onDay, pace: 21.0975 },
+    { label: "Marathon", mark: r.marathon, value: formatClock, detail: onDay, pace: 42.195 },
     { label: "Plus longue sortie", mark: r.longest, value: formatKm, detail: onDay },
     { label: "Meilleure semaine", mark: r.week, value: formatKm, detail: (m) => `Semaine ${isoWeek(m.date)}, du ${longDay(m.date)}` },
     {
@@ -153,7 +168,7 @@ function BadgeCard({ badge: b }: { badge: Badge }) {
         {b.code}
       </span>
       <div className="min-w-0 flex-1">
-        <h3 className="text-[17px] leading-tight font-bold">{b.name}</h3>
+        <h4 className="text-[17px] leading-tight font-bold">{b.name}</h4>
         <p className="text-[15px] leading-tight text-ink-soft">{b.text}</p>
         {b.unlocked ? (
           <p className="mt-1.5 text-sm font-bold text-pink">Débloqué le {longDay(b.unlocked.date)}</p>
