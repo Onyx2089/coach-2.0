@@ -29,7 +29,8 @@ export type PlanInput = {
   startLongM: number;
 };
 
-export const MAX_WEEKS = 12;
+/** Le semi demande ~12 semaines ; deux de plus adoucissent la montée en distance. */
+export const MAX_WEEKS = 14;
 export const MIN_WEEKS = 3;
 const MAX_STEP_M = 1500;
 
