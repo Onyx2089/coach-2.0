@@ -45,3 +45,12 @@ const dayFmt = new Intl.DateTimeFormat("fr-FR", {
 export function formatDay(date: Date): string {
   return dayFmt.format(date).toUpperCase();
 }
+
+/** Chrono : 292 → « 4:52 », 4051 → « 1:07:31 ». Arrondi à la seconde supérieure, comme un temps officiel. */
+export function formatClock(seconds: number): string {
+  const total = Math.ceil(seconds - 1e-6);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
