@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense, type CSSProperties } from "react";
+import { Fragment, Suspense, type CSSProperties } from "react";
 import Link from "next/link";
-import { dayAsDate } from "@/lib/dates";
+import { addDays, dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
-import { getPlanPage, type PlanGoal, type PlanSession, type PlanView } from "@/lib/plan";
+import { getPlanPage, type PlanGoal, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
 import { adjustmentAction } from "./actions";
 import { PlanForm } from "./plan-form";
@@ -13,9 +13,33 @@ export const metadata: Metadata = { title: "Plan" };
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const DEFAULT_DAYS = [2, 4, 7];
 const longDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
+const fullDay = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const monthYear = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
 const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 const km = (m: number) => nf.format(m / 1000);
 const glow = (color: string) => ({ "--glow": color }) as CSSProperties;
+
+const capital = (t: string) => t[0].toUpperCase() + t.slice(1);
+const dayNumber = (ymd: string) => Number(ymd.slice(8));
+const daysUntil = (from: string, to: string) =>
+  Math.round((dayAsDate(to).getTime() - dayAsDate(from).getTime()) / 86400000);
+
+/** « 14 → 20 déc. », ou « 28 déc. → 3 janv. » à cheval sur deux mois. */
+function weekRange(start: string) {
+  const end = addDays(start, 6);
+  const from = start.slice(0, 7) === end.slice(0, 7) ? String(dayNumber(start)) : dayMonth.format(dayAsDate(start));
+  return `${from} → ${dayMonth.format(dayAsDate(end))}`;
+}
+
+/** « aujourd’hui », « demain », « dans 5 jours », « il y a 3 jours ». */
+function relativeDay(today: string, ymd: string) {
+  const n = daysUntil(today, ymd);
+  if (n === 0) return "aujourd’hui";
+  if (n === 1) return "demain";
+  if (n === -1) return "hier";
+  return n > 0 ? `dans ${n} jours` : `il y a ${-n} jours`;
+}
 
 type Search = { s?: string | string[] };
 
@@ -48,6 +72,7 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
           <h1 className="glitch mt-1 font-display text-[40px] tracking-[2px] text-white">
             PLAN_{plan?.weeks.length ?? draft?.weeks ?? 12}S
           </h1>
+          {plan && goal && <TodayLine plan={plan} raceDate={goal.raceDate} />}
         </div>
         {plan && <Legend />}
       </div>
@@ -65,7 +90,10 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
             </p>
           )}
           <div className="flex flex-wrap items-start gap-5">
-            <Grid plan={plan} selectedId={selected?.id} />
+            <div className="min-w-0 flex-[999_1_640px]">
+              <Grid plan={plan} selectedId={selected?.id} />
+              <Agenda plan={plan} selectedId={selected?.id} />
+            </div>
             <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-4 max-lg:order-first">
               {selected && <SessionDetail session={selected} isNext={selected.id === plan.next?.id} today={plan.today} />}
               {plan.adjustment && <Adjustment {...plan.adjustment} />}
@@ -86,6 +114,19 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
         </>
       )}
     </>
+  );
+}
+
+function TodayLine({ plan, raceDate }: { plan: PlanView; raceDate: string }) {
+  const left = daysUntil(plan.today, raceDate);
+  return (
+    <p className="mt-2 text-lg">
+      <strong>{capital(fullDay.format(dayAsDate(plan.today)))}</strong>
+      <span className="text-ink-soft">
+        {plan.currentWeek ? ` · semaine ${plan.currentWeek} sur ${plan.weeks.length}` : ""}
+        {left > 0 ? ` · course dans ${left} jour${left > 1 ? "s" : ""}` : left === 0 ? " · c’est le jour J" : ""}
+      </span>
+    </p>
   );
 }
 
@@ -167,77 +208,187 @@ function cellClass(s: PlanSession) {
   return "border border-dashed border-ink-soft text-ink hover:border-cyan hover:text-ink";
 }
 
+/** Semaines regroupées par mois (celui de leur lundi). */
+function byMonth(weeks: PlanWeek[]) {
+  const groups: { month: string; weeks: PlanWeek[] }[] = [];
+  for (const w of weeks) {
+    const month = monthYear.format(dayAsDate(w.start));
+    if (groups.at(-1)?.month !== month) groups.push({ month, weeks: [] });
+    groups.at(-1)!.weeks.push(w);
+  }
+  return groups;
+}
+
+function WeekKm({ week, today }: { week: PlanWeek; today: string }) {
+  if (week.start > today) return <>{km(week.plannedM)}</>;
+  return (
+    <>
+      <span className="text-cyan">{km(week.doneM)}</span>
+      <span className="text-ink-soft"> / {km(week.plannedM)}</span>
+    </>
+  );
+}
+
+/** Calendrier en grille : écrans larges. */
 function Grid({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
   return (
-    <section aria-label="Calendrier du plan" className="min-w-0 flex-[999_1_640px] overflow-x-auto border border-line bg-panel/80 p-[18px]">
-      <table className="w-full min-w-[660px] table-fixed border-separate border-spacing-1.5">
+    <section aria-label="Calendrier du plan" className="overflow-x-auto border border-line bg-panel/80 p-[18px] max-md:hidden">
+      <table className="w-full min-w-[700px] table-fixed border-separate border-spacing-1.5">
         <thead>
           <tr className="text-[13px] tracking-[2px] text-ink-soft uppercase">
-            <th scope="col" className="w-[52px] text-left">
-              Sem.
+            <th scope="col" className="w-[112px] text-left">
+              Semaine
             </th>
             {DAYS.map((d) => (
               <th key={d} scope="col" className="text-left">
                 {d}
               </th>
             ))}
-            <th scope="col" className="w-[84px] text-right">
+            <th scope="col" className="w-[76px] text-right">
               Km
             </th>
           </tr>
         </thead>
         <tbody>
-          {plan.weeks.map((w) => {
-            const current = w.number === plan.currentWeek;
-            return (
-              <tr
-                key={w.number}
-                aria-current={current ? "date" : undefined}
-                className={current ? "outline outline-pink [box-shadow:0_0_14px_color-mix(in_srgb,var(--color-pink)_40%,transparent)]" : ""}
-              >
-                <th scope="row" className="pl-1 text-left text-[15px] font-bold" title={`Semaine du ${longDate.format(dayAsDate(w.start))}`}>
-                  S{w.number}
+          {byMonth(plan.weeks).map((g) => (
+            <Fragment key={g.month}>
+              <tr>
+                <th
+                  scope="rowgroup"
+                  colSpan={9}
+                  className="border-b border-line pt-3 pb-1 text-left font-display text-sm tracking-[3px] text-cyan uppercase"
+                >
+                  {g.month}
                 </th>
-                {DAYS.map((d, i) => {
-                  const s = w.sessions.find((x) => x.day === i + 1);
-                  return (
-                    <td key={d} className="p-0">
-                      {s ? (
-                        <Link
-                          href={`/plan?s=${s.id}`}
-                          scroll={false}
-                          aria-current={s.id === selectedId ? "true" : undefined}
-                          aria-label={`${sessionDay(s.date)} : ${SESSION_LABELS[s.type]} ${formatKm(s.targetDistanceM)}, ${STATE_LABEL[s.state]}`}
-                          className={`flex min-h-11 flex-col items-center justify-center text-[13px] leading-tight font-bold tracking-[1px] uppercase no-underline ${cellClass(s)} ${
-                            s.id === selectedId ? "outline-2 outline-offset-2 outline-white" : ""
-                          }`}
-                        >
-                          <span>{SHORT[s.type]}</span>
-                          <span>{km(s.targetDistanceM)}</span>
-                        </Link>
-                      ) : (
-                        <span aria-label="Repos" className="flex min-h-11 items-center justify-center border border-grid text-[#4B4680]">
-                          ·
-                        </span>
-                      )}
-                    </td>
-                  );
-                })}
-                <td className="pr-1 text-right font-display text-[13px]">
-                  {w.start <= plan.today ? (
-                    <>
-                      <span className="text-cyan">{km(w.doneM)}</span>
-                      <span className="text-ink-soft"> / {km(w.plannedM)}</span>
-                    </>
-                  ) : (
-                    km(w.plannedM)
-                  )}
-                </td>
               </tr>
-            );
-          })}
+              {g.weeks.map((w) => {
+                const current = w.number === plan.currentWeek;
+                return (
+                  <tr
+                    key={w.number}
+                    aria-current={current ? "date" : undefined}
+                    className={current ? "outline outline-pink [box-shadow:0_0_14px_color-mix(in_srgb,var(--color-pink)_40%,transparent)]" : ""}
+                  >
+                    <th scope="row" className="pl-1 text-left leading-tight">
+                      <span className="block text-[15px] font-bold whitespace-nowrap">{weekRange(w.start)}</span>
+                      <span className={`block text-[13px] font-semibold ${current ? "text-pink" : "text-ink-soft"}`}>
+                        {current ? "Cette semaine" : `Semaine ${w.number}`}
+                      </span>
+                    </th>
+                    {DAYS.map((d, i) => (
+                      <DayCell
+                        key={d}
+                        date={addDays(w.start, i)}
+                        today={plan.today}
+                        session={w.sessions.find((x) => x.day === i + 1)}
+                        selectedId={selectedId}
+                      />
+                    ))}
+                    <td className="pr-1 text-right font-display text-[13px]">
+                      <WeekKm week={w} today={plan.today} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </Fragment>
+          ))}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+function DayCell({ date, today, session: s, selectedId }: { date: string; today: string; session?: PlanSession; selectedId?: number }) {
+  const isToday = date === today;
+  const n = dayNumber(date);
+  // Le 1er du mois porte le nom du mois : les semaines à cheval restent lisibles.
+  const label = isToday ? `Auj. ${n}` : n === 1 ? dayMonth.format(dayAsDate(date)).replace(/^1(er)?/, "1er") : String(n);
+  const ring = isToday ? "outline-2 outline-offset-1 outline-pink" : "";
+  const dateCls = "absolute top-0.5 left-1 text-xs font-bold tracking-normal normal-case";
+
+  return (
+    <td className="p-0">
+      {s ? (
+        <Link
+          href={`/plan?s=${s.id}`}
+          scroll={false}
+          aria-current={s.id === selectedId ? "true" : undefined}
+          aria-label={`${fullDay.format(dayAsDate(date))} : ${SESSION_LABELS[s.type]} ${formatKm(s.targetDistanceM)}, ${STATE_LABEL[s.state]}`}
+          className={`relative flex min-h-[58px] flex-col items-center justify-end pb-1.5 text-[13px] leading-tight font-bold tracking-[1px] uppercase no-underline ${cellClass(s)} ${
+            s.id === selectedId ? "outline-2 outline-offset-2 outline-white" : ring
+          }`}
+        >
+          <span className={dateCls}>{label}</span>
+          <span>{SHORT[s.type]}</span>
+          <span>{km(s.targetDistanceM)} km</span>
+        </Link>
+      ) : (
+        <span className={`relative block min-h-[58px] border border-grid ${ring}`}>
+          <span className={`${dateCls} ${isToday ? "text-pink" : "text-ink-soft/70"}`}>{label}</span>
+          <span className="sr-only"> repos</span>
+        </span>
+      )}
+    </td>
+  );
+}
+
+/** Même calendrier en liste : téléphones. */
+function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
+  const focus = plan.currentWeek ?? 1;
+  return (
+    <section aria-label="Séances par semaine" className="flex flex-col gap-2 md:hidden">
+      {byMonth(plan.weeks).map((g) => (
+        <Fragment key={g.month}>
+          <h2 className="mt-3 font-display text-sm tracking-[3px] text-cyan uppercase first:mt-0">{g.month}</h2>
+          {g.weeks.map((w) => {
+            const current = w.number === plan.currentWeek;
+            return (
+              <details
+                key={w.number}
+                open={w.number === focus || w.number === focus + 1 || w.sessions.some((s) => s.id === selectedId)}
+                className={`group border bg-panel/80 px-3.5 ${current ? "border-pink" : "border-line"}`}
+              >
+                <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3">
+                  <span className="font-bold">
+                    <span aria-hidden="true" className="mr-2 inline-block text-cyan transition-transform group-open:rotate-90">
+                      ›
+                    </span>
+                    {weekRange(w.start)}
+                    <span className={`ml-2 text-sm font-semibold ${current ? "text-pink" : "text-ink-soft"}`}>
+                      {current ? "cette semaine" : `sem. ${w.number}`}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-display text-[13px]">
+                    <WeekKm week={w} today={plan.today} /> km
+                  </span>
+                </summary>
+                <ul className="flex flex-col gap-2 pb-3.5">
+                  {w.sessions.map((s) => (
+                    <li key={s.id}>
+                      <Link
+                        href={`/plan?s=${s.id}`}
+                        aria-current={s.id === selectedId ? "true" : undefined}
+                        className={`flex min-h-12 items-center justify-between gap-3 px-3 py-2 font-bold no-underline ${cellClass(s)} ${
+                          s.id === selectedId ? "outline-2 outline-white" : ""
+                        }`}
+                      >
+                        <span>
+                          {capital(fullDay.format(dayAsDate(s.date)))}
+                          <span className="block text-sm font-semibold">
+                            {SESSION_LABELS[s.type]}
+                            {s.state === "prevu" ? "" : ` · ${STATE_LABEL[s.state]}`}
+                          </span>
+                        </span>
+                        <span className="shrink-0">{km(s.targetDistanceM)} km</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
+          })}
+        </Fragment>
+      ))}
     </section>
   );
 }
@@ -252,7 +403,11 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
       <div>
         <h2 className="text-[13px] font-semibold tracking-[2px] text-ink-soft">{title}</h2>
         <p className="mt-1 text-xl font-bold">
-          {sessionDay(s.date)} · {SESSION_LABELS[s.type]} {formatKm(s.targetDistanceM)}
+          {capital(fullDay.format(dayAsDate(s.date)))}
+          <span className="text-base font-semibold text-ink-soft"> · {relativeDay(today, s.date)}</span>
+        </p>
+        <p className="text-lg font-bold" style={{ color }}>
+          {SESSION_LABELS[s.type]} {formatKm(s.targetDistanceM)}
         </p>
         {s.estimatedS !== null && s.state === "prevu" && easy && (
           <p className="text-ink-soft">~{formatDuration(s.estimatedS)} à ton allure habituelle</p>
