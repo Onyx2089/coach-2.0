@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Adjustment } from "@/components/adjustment";
 import { addDays, dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
-import { getPlanPage, type PlanGoal, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
+import { getPlanPage, type PlanGoal, type PlanPage as PlanData, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
 import { getZones, sessionTarget } from "@/lib/zones";
 import { PlanForm } from "./plan-form";
@@ -56,7 +56,7 @@ export default function PlanPage({ searchParams }: PageProps<"/plan">) {
 
 async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { goal, plan, goalChanged, draft } = await getPlanPage();
+  const { goal, plan, nextRace, goalChanged, draft } = await getPlanPage();
   const wanted = Number(typeof sp.s === "string" ? sp.s : NaN);
   const selected = plan?.weeks.flatMap((w) => w.sessions).find((s) => s.id === wanted) ?? plan?.next ?? null;
 
@@ -73,7 +73,7 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
           <h1 className="glitch mt-1 font-display text-[40px] tracking-[2px] text-white">
             PLAN_{plan?.weeks.length ?? draft?.weeks ?? 12}S
           </h1>
-          {plan && goal && <TodayLine plan={plan} raceDate={goal.raceDate} />}
+          {plan && <TodayLine plan={plan} race={nextRace} />}
         </div>
         {plan && <Legend />}
       </div>
@@ -117,15 +117,23 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
   );
 }
 
-function TodayLine({ plan, raceDate }: { plan: PlanView; raceDate: string }) {
-  const left = daysUntil(plan.today, raceDate);
+function TodayLine({ plan, race }: { plan: PlanView; race: PlanData["nextRace"] }) {
   return (
     <p className="mt-2 text-lg">
       <strong>{capital(fullDay.format(dayAsDate(plan.today)))}</strong>
       <span className="text-ink-soft">
         {plan.currentWeek ? ` · semaine ${plan.currentWeek} sur ${plan.weeks.length}` : ""}
-        {left > 0 ? ` · course dans ${left} jour${left > 1 ? "s" : ""}` : left === 0 ? " · c’est le jour J" : ""}
       </span>
+      {race && (
+        <span className="block">
+          <span className="text-ink-soft">Prochaine course : </span>
+          <strong>{race.name}</strong>
+          <span className="text-ink-soft">
+            {" "}
+            ({race.main ? "principale" : "secondaire"}) {relativeDay(plan.today, race.date)}
+          </span>
+        </span>
+      )}
     </p>
   );
 }

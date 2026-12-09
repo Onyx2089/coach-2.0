@@ -63,6 +63,8 @@ export type PlanGoal = { id: number; race: string; raceDate: string; distanceM: 
 export type PlanPage = {
   goal: PlanGoal | null;
   plan: PlanView | null;
+  /** Prochaine course enregistrée (aujourd'hui compris), principale ou secondaire. */
+  nextRace: { name: string; date: string; main: boolean } | null;
   /** La course principale (ou son temps visé) a changé depuis la création du plan. */
   goalChanged: boolean;
   /** Ce que donnerait un plan créé aujourd'hui. */
@@ -79,6 +81,16 @@ async function activeGoal(): Promise<PlanGoal | null> {
     .from(goals)
     .where(eq(goals.active, true))
     .orderBy(desc(goals.id))
+    .limit(1);
+  return g ?? null;
+}
+
+async function nextRaceFrom(today: string): Promise<PlanPage["nextRace"]> {
+  const [g] = await db
+    .select({ name: goals.race, date: goals.raceDate, main: goals.active })
+    .from(goals)
+    .where(gte(goals.raceDate, today))
+    .orderBy(asc(goals.raceDate), desc(goals.active))
     .limit(1);
   return g ?? null;
 }
@@ -279,12 +291,13 @@ const targetOf = (text: string | null) => text?.match(/Allure visée : (\d+:\d\d
 
 export async function getPlanPage(): Promise<PlanPage> {
   await requireAuth();
-  const [goal, plan] = await Promise.all([activeGoal(), getPlan()]);
   const { ymd: today } = parisDay(new Date());
+  const [goal, plan, nextRace] = await Promise.all([activeGoal(), getPlan(), nextRaceFrom(today)]);
   const planned = plan?.mainRace;
   return {
     goal,
     plan,
+    nextRace,
     goalChanged: Boolean(
       plan &&
         goal &&
