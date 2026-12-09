@@ -200,15 +200,15 @@ function DashboardView({
       {children}
 
       {/* KPI */}
-      <section aria-label="Chiffres clés" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+      <section aria-label="Chiffres clés" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-4">
         {kpiCards.map((k) => (
           <div
             key={k.label}
-            className="border bg-panel/80 p-[18px]"
+            className="min-w-0 border bg-panel/80 p-3.5 sm:p-[18px]"
             style={{ borderColor: k.color, boxShadow: `0 0 14px color-mix(in srgb, ${k.color} 27%, transparent)` }}
           >
             <div className="text-sm tracking-[2px] text-ink-soft uppercase">{k.label}</div>
-            <div className="mt-1.5 font-display text-[30px] font-extrabold text-white">{k.value}</div>
+            <div className="mt-1.5 font-display text-[22px] font-extrabold whitespace-nowrap text-white sm:text-[30px]">{k.value}</div>
             <div className="mt-1 text-[15px] font-bold uppercase" style={{ color: k.color }}>
               {k.delta}
             </div>
@@ -376,7 +376,7 @@ function DashboardSkeleton() {
         <div className="h-4 w-64 animate-pulse bg-line/60" />
         <h1 className="glitch mt-1 font-display text-[44px] tracking-[2px] text-white">RUN_LOG</h1>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className={`${block} h-[120px]`} />
         ))}

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useWidth } from "./use-width";
 import type { LoadPoint } from "@/lib/stats";
 
-const W = 460;
 const H = 200;
 const PAD = { top: 10, right: 46, bottom: 22, left: 30 };
 
@@ -19,6 +19,7 @@ const fmtDay = (ymd: string) => dayFmt.format(new Date(`${ymd}T12:00:00Z`));
 /** Forme (42 j), fatigue (7 j) et fraîcheur (forme − fatigue), une valeur par jour, avec réticule au survol. */
 export function LoadChart({ points }: { points: LoadPoint[] }) {
   const [hover, setHover] = useState<number | null>(null);
+  const [box, W] = useWidth<HTMLDivElement>(460);
   if (points.length < 2) return null;
 
   const values = points.flatMap((p) => [p.fitness, p.fatigue, p.freshness]);
@@ -40,6 +41,8 @@ export function LoadChart({ points }: { points: LoadPoint[] }) {
   const monthTicks = points
     .map((p, i) => ({ i, ymd: p.ymd }))
     .filter(({ ymd }) => ymd.endsWith("-01"));
+  // Un nom de mois prend environ 34 px : on en saute quand la place manque.
+  const monthStep = Math.max(1, Math.ceil((monthTicks.length * 34) / iw));
 
   const last = points[points.length - 1];
   const h = hover !== null ? points[hover] : null;
@@ -51,10 +54,11 @@ export function LoadChart({ points }: { points: LoadPoint[] }) {
   }
 
   return (
-    <div className="relative mt-3">
+    <div ref={box} className="relative mt-3">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="block h-auto w-full"
+        className="block w-full"
+        height={H}
         role="img"
         aria-label={`Forme ${last.fitness}, fatigue ${last.fatigue}, fraîcheur ${last.freshness} au ${fmtDay(last.ymd)}`}
       >
@@ -69,13 +73,13 @@ export function LoadChart({ points }: { points: LoadPoint[] }) {
               strokeDasharray={t === 0 ? undefined : "2 4"}
               strokeOpacity={t === 0 ? 1 : 0.6}
             />
-            <text x={PAD.left - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--color-ink-soft)">
+            <text x={PAD.left - 6} y={y(t) + 4} textAnchor="end" fontSize="12" fill="var(--color-ink-soft)">
               {t}
             </text>
           </g>
         ))}
-        {monthTicks.map(({ i, ymd }) => (
-          <text key={ymd} x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--color-ink-soft)">
+        {monthTicks.filter((_, k) => k % monthStep === 0).map(({ i, ymd }) => (
+          <text key={ymd} x={x(i)} y={H - 6} textAnchor="middle" fontSize="12" fill="var(--color-ink-soft)">
             {fmtDay(ymd).split(" ")[1]?.replace(".", "").toUpperCase()}
           </text>
         ))}
@@ -92,7 +96,7 @@ export function LoadChart({ points }: { points: LoadPoint[] }) {
         ))}
         {/* Étiquettes directes en bout de courbe */}
         {SERIES.map((s) => (
-          <text key={s.key} x={W - PAD.right + 6} y={y(last[s.key]) + 4} fontSize="11" fill="var(--color-ink)">
+          <text key={s.key} x={W - PAD.right + 6} y={y(last[s.key]) + 4} fontSize="12" fill="var(--color-ink)">
             {Math.round(last[s.key])}
           </text>
         ))}

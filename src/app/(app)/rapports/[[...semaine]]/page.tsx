@@ -68,7 +68,7 @@ async function Reports({ params }: { params: PageProps<"/rapports/[[...semaine]]
 
 function Archives({ list, current }: { list: ReportListItem[]; current: string }) {
   return (
-    <nav aria-label="Rapports précédents" className="flex max-w-[280px] flex-[1_1_220px] flex-col gap-2.5">
+    <nav aria-label="Rapports précédents" className="flex flex-[1_1_220px] flex-col gap-2.5 sm:max-w-[280px]">
       <h2 className="text-sm font-bold tracking-[3px] text-cyan">ARCHIVES //</h2>
       <ul className="flex flex-col gap-2.5">
         {list.map((w) => {
@@ -116,21 +116,21 @@ function ReportView({ report }: { report: Report }) {
 
   return (
     <article
-      className="flex min-w-0 flex-[999_1_480px] flex-col gap-[22px] border border-pink bg-panel/90 p-[30px] shadow-[0_0_22px_color-mix(in_srgb,var(--color-pink)_27%,transparent),inset_0_0_22px_color-mix(in_srgb,var(--color-pink)_9%,transparent)]"
+      className="flex min-w-0 flex-[999_1_480px] flex-col gap-[22px] border border-pink bg-panel/90 p-5 sm:p-[30px] shadow-[0_0_22px_color-mix(in_srgb,var(--color-pink)_27%,transparent),inset_0_0_22px_color-mix(in_srgb,var(--color-pink)_9%,transparent)]"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm font-bold tracking-[3px] text-pink uppercase">
             Claude.ai // {generatedFmt.format(report.generatedAt).replace(/\//g, ".")}
           </p>
-          <h2 className="mt-1.5 font-display text-[30px] leading-[1.15] tracking-[2px] text-white [text-shadow:2px_0_var(--color-pink),-2px_0_var(--color-cyan)]">
+          <h2 className="mt-1.5 font-display text-[25px] leading-[1.15] sm:text-[30px] tracking-[2px] text-white [text-shadow:2px_0_var(--color-pink),-2px_0_var(--color-cyan)]">
             RAPPORT_S{isoWeek(report.weekStart)}
           </h2>
           <p className="mt-1 text-sm text-ink-soft">
             Semaine du {dotted(report.weekStart)} au {dotted(addDays(report.weekStart, 6))}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col gap-1 sm:items-end">
           <div className="flex flex-wrap gap-2">
             {["RÉGÉNÉRER", "ENVOYER PAR MAIL"].map((label) => (
               <button
@@ -150,7 +150,7 @@ function ReportView({ report }: { report: Report }) {
         </div>
       </header>
 
-      <dl className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]">
         {figures.map((f) => (
           <div key={f.label} className="border border-line p-3">
             <dt className="text-[13px] tracking-[2px] text-ink-soft uppercase">{f.label}</dt>
@@ -252,7 +252,7 @@ function ReportsSkeleton() {
         <h1 className="glitch mt-1 font-display text-[44px] tracking-[2px] text-white">REPORTS</h1>
       </div>
       <div className="flex flex-wrap gap-6">
-        <div className="flex max-w-[280px] flex-[1_1_220px] flex-col gap-2.5">
+        <div className="flex flex-[1_1_220px] flex-col gap-2.5 sm:max-w-[280px]">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className={`${block} h-[68px]`} />
           ))}

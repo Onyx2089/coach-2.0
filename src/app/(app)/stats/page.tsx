@@ -77,7 +77,7 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
         <Endurance data={data} />
       </div>
 
-      <dl className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-4 border border-line bg-panel/80 px-5 py-[18px]">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))] border border-line bg-panel/80 px-5 py-[18px]">
         <Total label="Total">{formatKm(data.totals.distanceM).toUpperCase()}</Total>
         <Total label="Temps de course">{formatDuration(data.totals.durationS).toUpperCase()}</Total>
         <Total label="Jour favori">{data.totals.favoriteDay ? WEEKDAYS[data.totals.favoriteDay] : "—"}</Total>
@@ -99,16 +99,17 @@ function Heatmap({ data }: { data: StatsData }) {
           {data.runCount} sortie{data.runCount > 1 ? "s" : ""} sur {data.weeks} semaines
         </span>
       </div>
-      <div className="mt-3.5 overflow-x-auto">
-        <div className="flex gap-2">
-          <div className="grid grid-rows-[repeat(7,14px)] gap-1 text-[10px] leading-[14px] text-ink-soft" aria-hidden="true">
-            {["L", "", "M", "", "V", "", "D"].map((d, i) => (
-              <span key={i}>{d}</span>
-            ))}
-          </div>
+      <div className="mt-3.5 flex gap-2">
+        <div className="grid shrink-0 grid-rows-[repeat(7,14px)] gap-1 text-[10px] leading-[14px] text-ink-soft" aria-hidden="true">
+          {["L", "", "M", "", "V", "", "D"].map((d, i) => (
+            <span key={i}>{d}</span>
+          ))}
+        </div>
+        {/* Sens inversé : si le calendrier dépasse, il s'ouvre sur les semaines récentes. */}
+        <div className="flex min-w-0 flex-1 flex-row-reverse overflow-x-auto pb-3">
           <ul
             aria-label={`Jours de course sur ${data.weeks} semaines`}
-            className="grid w-max grid-flow-col grid-rows-[repeat(7,14px)] auto-cols-[14px] gap-1"
+            className="mr-auto grid w-max shrink-0 grid-flow-col grid-rows-[repeat(7,14px)] auto-cols-[14px] gap-1"
           >
             {data.heatmap.map((c) => {
               const lvl = level(c);
@@ -131,13 +132,13 @@ function Heatmap({ data }: { data: StatsData }) {
           </ul>
         </div>
       </div>
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-soft">
+      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-soft">
         MOINS
         {HEAT.map((h) => (
           <span key={h.label} title={h.label} className="size-3.5" style={{ background: h.color }} />
         ))}
         PLUS
-        <span className="ml-2">(rose : 12 km et plus dans la journée)</span>
+        <span className="sm:ml-2">(rose : 12 km et plus dans la journée)</span>
       </div>
     </section>
   );
@@ -239,7 +240,7 @@ function Total({ label, children }: { label: string; children: React.ReactNode }
   return (
     <div>
       <dt className="text-[13px] tracking-[2px] text-ink-soft uppercase">{label}</dt>
-      <dd className="font-display text-[22px] font-extrabold">{children}</dd>
+      <dd className="font-display text-[19px] font-extrabold sm:text-[22px]">{children}</dd>
     </div>
   );
 }

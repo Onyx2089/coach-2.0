@@ -42,7 +42,7 @@ async function RecordsScreen({ searchParams }: { searchParams: PageProps<"/recor
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="glitch font-display text-[32px] tracking-[2px] text-white sm:text-[40px]">HALL_OF_FAME</h1>
+        <h1 className="glitch font-display text-[29px] tracking-[1px] text-white sm:text-[40px] sm:tracking-[2px]">HALL_OF_FAME</h1>
         {since && (
           <p className="text-ink-soft">Calculé sur tes séances depuis {monthFmt.format(dayAsDate(since))}</p>
         )}
@@ -125,18 +125,18 @@ function RecordCards({ records: r, today }: { records: Records; today: string })
     },
   ];
   return (
-    <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-3.5">
+    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))] sm:gap-3.5">
       {cards.map(({ label, mark, value, detail, pace }) => {
         const isNew = mark !== null && mark.runId !== null && addDays(mark.date, NEW_DAYS) >= today;
         return (
           <li
             key={label}
-            className={`flex flex-col items-start border bg-panel/80 p-4 ${
+            className={`flex flex-col items-start min-w-0 border bg-panel/80 p-3 sm:p-4 ${
               isNew ? "border-yellow shadow-[0_0_16px_color-mix(in_srgb,var(--color-yellow)_33%,transparent)]" : "border-line"
             }`}
           >
-            <h3 className="text-[13px] tracking-[2px] text-ink-soft uppercase">{label}</h3>
-            <p className="mt-1.5 font-display text-[24px] font-extrabold uppercase">{mark ? value(mark.value) : "—"}</p>
+            <h3 className="text-[13px] tracking-[1px] text-ink-soft uppercase sm:tracking-[2px]">{label}</h3>
+            <p className="mt-1.5 font-display text-[19px] font-extrabold uppercase sm:text-[24px]">{mark ? value(mark.value) : "—"}</p>
             <p className="mt-1 text-[15px] text-ink-soft">
               {mark ? detail(mark) : "Pas encore couru"}
               {mark && pace ? ` · ${formatClock(mark.value / pace)} /km` : ""}

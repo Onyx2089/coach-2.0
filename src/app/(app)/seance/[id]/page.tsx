@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { FeelingSummary } from "@/components/feeling-summary";
 import { NeonMap } from "@/components/neon-map";
 import { RunCharts } from "@/components/run-charts";
+import { HrZones, RunTypeForm } from "@/components/run-details";
 import { getFeeling } from "@/lib/feeling";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { RUN_TYPES } from "@/lib/history";
@@ -51,10 +52,10 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
   return (
     <>
       <div>
-        <Link href={`/historique?seance=${run.id}`} className="text-sm font-bold tracking-[2px] no-underline">
+        <Link href={`/historique?seance=${run.id}`} className="inline-flex min-h-11 items-center text-sm font-bold tracking-[2px] no-underline">
           ‹ RETOUR AUX ARCHIVES
         </Link>
-        <div className="mt-2 flex flex-wrap items-baseline gap-3">
+        <div className="mt-1 flex flex-wrap items-baseline gap-3">
           <h1 className="glitch font-display text-[36px] tracking-[2px] text-white uppercase">{t.label}</h1>
           <span className="border px-2.5 py-0.5 text-sm font-bold tracking-[1px] uppercase" style={{ borderColor: t.color, color: t.color }}>
             {badgeFmt.format(run.startedAt).replace(/\//g, ".").replace(" ", " · ")}
@@ -87,6 +88,16 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
         <section className="panel min-w-0 flex-[1_1_420px] p-[18px]" style={{ ["--glow" as string]: "var(--color-pink)" }}>
           <h2 className="mb-2.5 font-display text-[15px] tracking-[3px] text-pink">ALLURE &amp; FC</h2>
           {run.charts ? <RunCharts {...run.charts} /> : <p className="text-ink-soft">Pas de courbes pour cette séance.</p>}
+        </section>
+      </div>
+
+      <div className="flex flex-wrap gap-5">
+        <section className="panel-plain min-w-0 flex-[1_1_300px] p-[18px]">
+          <h2 className="mb-3 font-display text-[15px] tracking-[3px] text-cyan">ZONES // FC</h2>
+          <HrZones zones={run.hrZones} />
+        </section>
+        <section className="panel-plain min-w-0 flex-[1_1_300px] p-[18px]">
+          <RunTypeForm id={run.id} type={run.type} />
         </section>
       </div>
 

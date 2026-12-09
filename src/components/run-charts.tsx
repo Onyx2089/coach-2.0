@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useWidth } from "./use-width";
 
-const W = 480;
 const H = 120;
 const PAD = { top: 8, right: 10, bottom: 18, left: 40 };
-const IW = W - PAD.left - PAD.right;
 const IH = H - PAD.top - PAD.bottom;
 
 const fmtPace = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -25,6 +24,8 @@ type Props = {
  */
 export function RunCharts({ d, pace, hr }: Props) {
   const [hover, setHover] = useState<number | null>(null);
+  const [box, W] = useWidth<HTMLDivElement>(480);
+  const IW = W - PAD.left - PAD.right;
   const total = d[d.length - 1] || 1;
   const x = (m: number) => PAD.left + (m / total) * IW;
 
@@ -46,7 +47,7 @@ export function RunCharts({ d, pace, hr }: Props) {
   ] as const;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={box} className="flex flex-col gap-3">
       {panels.map((p) => {
         const vals = p.values.filter((v): v is number => v !== null);
         if (vals.length < 2) {
@@ -82,20 +83,21 @@ export function RunCharts({ d, pace, hr }: Props) {
             </figcaption>
             <svg
               viewBox={`0 0 ${W} ${H}`}
-              className="block h-auto w-full"
+              className="block w-full"
+              height={H}
               role="img"
               aria-label={`${p.label} : de ${p.fmt(p.invert ? hi : lo)} à ${p.fmt(p.invert ? lo : hi)}`}
             >
               {ticks.map((t) => (
                 <g key={t}>
                   <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeDasharray="2 4" strokeOpacity={0.6} />
-                  <text x={PAD.left - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--color-ink-soft)">
+                  <text x={PAD.left - 6} y={y(t) + 4} textAnchor="end" fontSize="12" fill="var(--color-ink-soft)">
                     {p.fmt(t)}
                   </text>
                 </g>
               ))}
               {kmTicks.map((k) => (
-                <text key={k} x={x(k * 1000)} y={H - 4} textAnchor="middle" fontSize="11" fill="var(--color-ink-soft)">
+                <text key={k} x={x(k * 1000)} y={H - 4} textAnchor="middle" fontSize="12" fill="var(--color-ink-soft)">
                   {k} km
                 </text>
               ))}

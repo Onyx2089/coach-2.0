@@ -129,6 +129,8 @@ Navigation (menu hamburger en haut à droite, identique partout, volet `popover`
 
    **Records (fait le 10 décembre 2026)** : `/records?succes=debloques|en-cours`. Tout est calculé à la lecture depuis `activities` (`src/lib/training/records.ts`, pur) ; la table `achievements` n’est pas utilisée. Les temps sur 1, 5, 10 km, semi et marathon sont cherchés n’importe où dans la séance avec les courbes `streams` (interpolation, à une ou deux secondes près). Série = semaines d’affilée avec au moins une sortie. Pas de succès lié au plan : il disparaîtrait en refaisant le plan.
 
+   **Téléphone (10 décembre 2026)** : tous les écrans sont vérifiés à 360 px de large. Sous 1024 px, l’Historique n’affiche pas le panneau de détail : une séance ouvre `/seance/<id>`, qui contient aussi les zones FC et la correction du type (`src/components/run-details.tsx`). Les courbes se dessinent à la largeur réelle (`useWidth`), pour garder des textes lisibles.
+
 8. **Plus tard : tout passer en France.** Aujourd'hui Vercel tourne à Washington (`iad1`) et Supabase est en Irlande (`eu-west-1`), d'où ~80 ms par requête. Plan validé dans le principe (9 décembre 2026), à faire plus tard : nouveau projet Supabase à Paris (`eu-west-3`), `npm run db:migrate`, resynchro Garmin (1 an), `"regions": ["cdg1"]` dans `vercel.json`, nouvelle `DATABASE_URL` sur Vercel, puis suppression de l'ancien projet. À faire avant d'avoir des données saisies à la main (rapports, plan, objectif), sinon il faudra les copier.
 
 ## 8. Accès et sécurité (en place)

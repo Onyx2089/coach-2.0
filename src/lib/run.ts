@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { activities } from "@/db/schema";
 import { requireAuth } from "./auth";
+import type { RunDetail } from "./history";
 import { decodePolyline, type KmSplit, type Streams } from "./garmin/details";
 
 export type RunType = (typeof activities.$inferSelect)["type"];
@@ -19,6 +20,7 @@ export type RunPage = {
   maxHr: number | null;
   elevationGainM: number | null;
   avgCadence: number | null;
+  hrZones: RunDetail["hrZones"];
   claudeNote: string | null;
   splits: (KmSplit & { paceSPerKm: number })[];
   /** Tracé projeté dans un repère 0..1 (x vers l'est, y vers le sud), proportions respectées. */
@@ -51,6 +53,7 @@ export async function getRunPage(id: number): Promise<RunPage | null> {
     maxHr: r.maxHr,
     elevationGainM: r.elevationGainM,
     avgCadence: r.avgCadence,
+    hrZones: r.hrZones as RunDetail["hrZones"],
     claudeNote: r.claudeNote,
     splits,
     track: coords.length ? projectTrack(coords) : null,
