@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { requireAuth } from "@/lib/auth";
+import { isDate } from "@/lib/dates";
 import { checkRace, deleteRace, previewRace, saveRace, type RaceInput, type RacePreview } from "@/lib/races";
 
 export type RaceFormState = { ok?: boolean; message?: string; errors?: Record<string, string>; preview?: RacePreview };
@@ -15,11 +16,6 @@ function parseDistance(text: string): number | null {
   if (m < 1000 || m > 200000) return null;
   return OFFICIAL.find((o) => Math.abs(o - m) <= 100) ?? m;
 }
-
-const isDate = (s: string) => {
-  const d = new Date(`${s}T12:00:00Z`);
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
-};
 
 /** Aperçu (`intent=preview`) puis enregistrement (`intent=save`) d'une course. */
 export async function raceAction(_prev: RaceFormState, formData: FormData): Promise<RaceFormState> {

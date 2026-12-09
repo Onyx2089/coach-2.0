@@ -1,18 +1,44 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { dayAsDate } from "@/lib/dates";
+import { draftPlan } from "@/lib/training/draft";
 import { createPlanAction } from "./actions";
 
 const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+const fullDay = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const label = "text-sm font-bold tracking-[2px] text-ink-soft";
+const field =
+  "min-h-11 border border-line bg-night px-3 text-[17px] text-ink [color-scheme:dark] focus:border-cyan focus:outline-none";
 
-export function PlanForm({ days, longDay, submitLabel }: { days: number[]; longDay: number; submitLabel: string }) {
+export function PlanForm({
+  days,
+  longDay,
+  raceDate,
+  start,
+  submitLabel,
+}: {
+  days: number[];
+  longDay: number;
+  raceDate: string;
+  start: { min: string; max: string; suggested: string };
+  submitLabel: string;
+}) {
   const [state, action, pending] = useActionState(createPlanAction, {});
-  // Après un envoi, on réaffiche ce qui a été choisi (React remet le formulaire à zéro).
-  const picked = state.days ?? days;
-  const long = state.longDay || longDay;
+  const [picked, setPicked] = useState(days);
+  const [long, setLong] = useState(longDay);
+  const [from, setFrom] = useState(start.suggested);
+  const draft = from >= start.min && from <= start.max ? draftPlan(raceDate, from, picked) : null;
+
+  // Après l'hydratation, l'envoi passe par ici : React viderait sinon les champs.
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  };
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} onSubmit={submit} className="flex flex-col gap-4">
       <fieldset>
         <legend className="mb-2 text-sm font-bold tracking-[2px] text-ink-soft">JOURS DE COURSE (2 À 5)</legend>
         <div className="flex flex-wrap gap-2">
@@ -22,7 +48,10 @@ export function PlanForm({ days, longDay, submitLabel }: { days: number[]; longD
                 type="checkbox"
                 name="days"
                 value={i + 1}
-                defaultChecked={picked.includes(i + 1)}
+                checked={picked.includes(i + 1)}
+                onChange={(e) =>
+                  setPicked((old) => (e.target.checked ? [...old, i + 1] : old.filter((x) => x !== i + 1)))
+                }
                 className="peer sr-only"
               />
               <span className="flex min-h-11 items-center border border-line px-3.5 text-sm font-bold tracking-[1px] uppercase peer-checked:border-cyan peer-checked:bg-cyan peer-checked:text-night peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cyan hover:border-cyan">
@@ -34,15 +63,31 @@ export function PlanForm({ days, longDay, submitLabel }: { days: number[]; longD
       </fieldset>
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="longDay" className="text-sm font-bold tracking-[2px] text-ink-soft">
+          <label htmlFor="from" className={label}>
+            COMMENCER LE
+          </label>
+          <input
+            id="from"
+            name="from"
+            type="date"
+            required
+            min={start.min}
+            max={start.max}
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            className={field}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="longDay" className={label}>
             JOUR DE LA SORTIE LONGUE
           </label>
           <select
-            key={long}
             id="longDay"
             name="longDay"
-            defaultValue={long}
-            className="min-h-11 border border-line bg-night px-3 text-[17px] text-ink [color-scheme:dark] focus:border-cyan focus:outline-none"
+            value={long}
+            onChange={(e) => setLong(Number(e.target.value))}
+            className={field}
           >
             {DAYS.map((d, i) => (
               <option key={d} value={i + 1}>
@@ -59,6 +104,12 @@ export function PlanForm({ days, longDay, submitLabel }: { days: number[]; longD
           {pending ? "CRÉATION…" : submitLabel}
         </button>
       </div>
+      {draft && (
+        <p>
+          Première séance : <strong>{fullDay.format(dayAsDate(draft.firstDay))}</strong>
+          <span className="text-ink-soft"> · {draft.weeks} semaines jusqu’à la course</span>
+        </p>
+      )}
       <p role="status" className={`text-sm empty:hidden ${state.ok === false ? "text-pink" : "text-green"}`}>
         {pending ? "" : state.message}
       </p>

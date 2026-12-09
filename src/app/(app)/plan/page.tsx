@@ -60,7 +60,7 @@ export default function PlanPage({ searchParams }: PageProps<"/plan">) {
 
 async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { goal, plan, nextRace, goalChanged, draft } = await getPlanPage();
+  const { goal, plan, nextRace, goalChanged, start } = await getPlanPage();
   const wanted = Number(typeof sp.s === "string" ? sp.s : NaN);
   const wantedSession = plan && allWeeks(plan).flatMap((w) => w.sessions).find((s) => s.id === wanted);
   const selected = wantedSession ?? plan?.next ?? null;
@@ -76,7 +76,7 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
             </p>
           )}
           <h1 className="glitch mt-1 font-display text-[40px] tracking-[2px] text-white">
-            PLAN_{plan?.weeks.length ?? draft?.weeks ?? 12}S
+            {plan ? `PLAN_${plan.weeks.length}S` : "PLAN"}
           </h1>
           {plan && <TodayLine plan={plan} race={nextRace} />}
         </div>
@@ -86,7 +86,7 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
       {!goal ? (
         <NoGoal />
       ) : !plan ? (
-        <Create goal={goal} draft={draft} />
+        <Create goal={goal} start={start} />
       ) : (
         <>
           {goalChanged && (
@@ -105,7 +105,7 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
               <Progress plan={plan} />
             </aside>
           </div>
-          {draft && (
+          {start && (
             <details className="panel-plain px-[22px] py-3">
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold tracking-[2px] text-ink-soft hover:text-ink">
                 CHANGER MES JOURS OU REFAIRE LE PLAN
@@ -113,7 +113,7 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
               <p className="mt-2 mb-4 text-ink-soft">
                 Un nouveau plan remplace celui-ci et repart de ta forme actuelle. Tes courses Garmin restent intactes.
               </p>
-              <PlanForm days={plan.days} longDay={plan.longDay} submitLabel="REMPLACER LE PLAN" />
+              <PlanForm days={plan.days} longDay={plan.longDay} raceDate={goal.raceDate} start={start} submitLabel="REMPLACER LE PLAN" />
             </details>
           )}
         </>
@@ -179,8 +179,8 @@ function NoGoal() {
   );
 }
 
-function Create({ goal, draft }: { goal: PlanGoal; draft: { startDate: string; weeks: number } | null }) {
-  if (!draft) {
+function Create({ goal, start }: { goal: PlanGoal; start: PlanData["start"] }) {
+  if (!start) {
     return (
       <p className="panel-plain p-6">
         {goal.race} est trop proche ou déjà passée pour construire un plan : il faut au moins 3 semaines. Tu peux
@@ -192,13 +192,13 @@ function Create({ goal, draft }: { goal: PlanGoal; draft: { startDate: string; w
     <section className="panel flex max-w-[780px] flex-col gap-4 p-6">
       <h2 className="font-display text-base tracking-[3px] text-cyan">CRÉER // MON PLAN</h2>
       <p>
-        {draft.weeks} semaines, du {longDate.format(dayAsDate(draft.startDate))} jusqu’à la course. Les distances partent de
+        Le plan va de la date de ton choix jusqu’à la course, en 14 semaines au plus. Les distances partent de
         tes sorties récentes, puis montent doucement, avec une semaine allégée toutes les 4 semaines.
       </p>
       <p className="text-ink-soft">
         Trois jours par semaine suffisent pour un premier semi. Laisse si possible un jour de repos entre deux séances.
       </p>
-      <PlanForm days={DEFAULT_DAYS} longDay={7} submitLabel="CRÉER LE PLAN" />
+      <PlanForm days={DEFAULT_DAYS} longDay={7} raceDate={goal.raceDate} start={start} submitLabel="CRÉER LE PLAN" />
       <p className="text-sm text-ink-soft">
         Ce plan est une base générale, pas un avis médical. En cas de douleur ou de doute, vois un médecin avant de
         continuer.

@@ -51,3 +51,9 @@ export function isoWeek(mondayYmd: string): number {
 export function dayAsDate(ymd: string): Date {
   return new Date(`${ymd}T12:00:00Z`);
 }
+
+/** Vrai jour du calendrier au format YYYY-MM-DD (refuse « 2027-02-30 »). */
+export function isDate(s: string): boolean {
+  const d = new Date(`${s}T12:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
+}

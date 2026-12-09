@@ -2,9 +2,10 @@
 
 import { refresh } from "next/cache";
 import { requireAuth } from "@/lib/auth";
+import { isDate } from "@/lib/dates";
 import { answerAdjustment, createPlan } from "@/lib/plan";
 
-export type PlanFormState = { ok?: boolean; message?: string; days?: number[]; longDay?: number };
+export type PlanFormState = { ok?: boolean; message?: string; };
 
 export async function createPlanAction(_prev: PlanFormState, formData: FormData): Promise<PlanFormState> {
   await requireAuth();
@@ -12,15 +13,16 @@ export async function createPlanAction(_prev: PlanFormState, formData: FormData)
     .filter((d) => Number.isInteger(d) && d >= 1 && d <= 7)
     .sort((a, b) => a - b);
   const longDay = Number(formData.get("longDay"));
-  const back = { days, longDay };
-  if (days.length < 2 || days.length > 5) return { ok: false, message: "Choisis entre 2 et 5 jours.", ...back };
+  if (days.length < 2 || days.length > 5) return { ok: false, message: "Choisis entre 2 et 5 jours." };
   if (!days.includes(longDay)) {
-    return { ok: false, message: "Le jour de la sortie longue doit faire partie de tes jours de course.", ...back };
+    return { ok: false, message: "Le jour de la sortie longue doit faire partie de tes jours de course." };
   }
-  const error = await createPlan(days, longDay);
-  if (error) return { ok: false, message: error, ...back };
+  const from = String(formData.get("from") ?? "");
+  if (!isDate(from)) return { ok: false, message: "Choisis une date de début." };
+  const error = await createPlan(days, longDay, from);
+  if (error) return { ok: false, message: error };
   refresh();
-  return { ok: true, message: "Plan créé", ...back };
+  return { ok: true, message: "Plan créé" };
 }
 
 export async function adjustmentAction(formData: FormData): Promise<void> {
