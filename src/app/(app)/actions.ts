@@ -1,0 +1,29 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { count } from "drizzle-orm";
+import { db } from "@/db";
+import { activities } from "@/db/schema";
+import { requireAuth } from "@/lib/auth";
+import { syncGarmin } from "@/lib/garmin/sync";
+
+export type SyncState = { ok?: boolean; message?: string };
+
+export async function syncNow(): Promise<SyncState> {
+  await requireAuth();
+  try {
+    // Premier import : on remonte un an d'historique, ensuite deux semaines suffisent.
+    const [{ n }] = await db.select({ n: count() }).from(activities);
+    const result = await syncGarmin({ days: n === 0 ? 365 : 14 });
+    refresh();
+    return {
+      ok: true,
+      message: result.runs
+        ? `${result.runs} course${result.runs > 1 ? "s" : ""} synchronisée${result.runs > 1 ? "s" : ""}`
+        : "Aucune nouvelle course",
+    };
+  } catch (e) {
+    console.error("[syncNow]", e);
+    return { ok: false, message: e instanceof Error ? e.message : "Échec de la synchro" };
+  }
+}

@@ -111,9 +111,23 @@ Navigation (menu en haut, identique partout) : Dashboard · Plan · Rapports · 
 ## 7. Prochaines étapes
 
 1. ~~Choisir l'hébergement~~ → Vercel Hobby + Supabase (fait).
-2. Créer la clé API personnelle Garmin et tester un premier appel (récupérer les activités).
+2. ~~Créer la clé API personnelle Garmin et tester un premier appel~~ (fait le 9 décembre 2026).
 3. ~~Initialiser le projet Next.js, écrire le schéma~~ (fait : `src/db/schema.ts`, migration `drizzle/0000_init.sql`). Base Supabase créée et migrée le 9 décembre 2026 (8 tables). Note : `drizzle-kit migrate` peut échouer sans message d'erreur ; vérifier les tables après coup.
-4. Route de synchro Garmin → base.
+4. ~~Route de synchro Garmin → base~~ (fait : `src/lib/garmin/`, bouton Synchroniser + cron quotidien `/api/cron/sync` à 4 h UTC). Reste : splits km par km et tracé GPS (endpoint `/activity-service/activity/{id}/details`, champ `geoPolylineDTO`) pour l'écran Séance.
 5. Calcul des stats hebdo + prompt du compte rendu pour l'API Claude.
 6. Cron du lundi + envoi du rapport.
-7. Intégrer les écrans à partir des maquettes (commencer par Dashboard, Rapports, Config).
+7. Intégrer les écrans à partir des maquettes. Fait : Dashboard (branché sur la base). À faire : Rapports, Config, puis le reste.
+
+## 8. Accès et sécurité (en place)
+
+- Site privé : mot de passe unique `APP_PASSWORD` → cookie de session signé (HMAC, `SESSION_SECRET`, 30 jours). Vérifié par `src/proxy.ts` **et** par `requireAuth()` (`src/lib/auth.ts`) dans chaque accès aux données, Server Action et Route Handler.
+- Seules routes publiques : `/login` et `/api/cron/*` (protégées par `Authorization: Bearer $CRON_SECRET`, envoyé automatiquement par Vercel Cron).
+- RLS activée sur toutes les tables Supabase (l'API REST publique ne voit rien).
+- Variables d'environnement Vercel nécessaires : `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`, `GARMIN_API_KEY` (+ plus tard `ANTHROPIC_API_KEY`).
+
+## 9. API Garmin Personal — ce qui a été vérifié sur de vraies données
+
+- Hôte `https://personal.connectapi.garmin.com`. Jeton : `POST /personalapitoken-service/personal-api/personal-api-key/token`, en-tête `Authorization: ApiKey <clé>`, réponse = JWT en texte brut, 24 h. Données : `Authorization: Bearer <jeton>`.
+- Liste : `GET /activitylist-service/activities/search/activities?start&limit&startDate&endDate` (dates YYYY-MM-DD). Champs : `activityId`, `startTimeGMT` (« YYYY-MM-DD HH:MM:SS » UTC), `activityType.typeKey` (`running`…), `distance` (m), `duration`/`movingDuration` (s), `averageSpeed` (m/s), `averageHR`, `maxHR`, `elevationGain` (m), `averageRunningCadenceInStepsPerMinute`, `hrTimeInZone_1..5` (s), `lapCount`.
+- Le service de jeton répond parfois lentement ou en 504 : le client réessaie (429/5xx).
+- Le type d'entraînement (footing / fractionné / sortie longue / course) est **deviné** (`guessRunType`) : nom de l'activité, `eventType` race, distance ≥ 12 km ou durée ≥ 75 min.
