@@ -146,14 +146,17 @@ function TodayLine({ plan, race }: { plan: PlanView; race: PlanData["nextRace"] 
 
 function Legend() {
   const items = [
-    { label: "Fait", cls: "bg-cyan" },
+    { label: "Footing", cls: "bg-cyan-light" },
+    { label: "Sortie longue", cls: "bg-yellow-light" },
+    { label: "Fractionné", cls: "bg-pink-light" },
+    { label: "Course principale", cls: "bg-yellow shadow-[0_0_8px_var(--color-yellow)]" },
+    { label: "Course secondaire", cls: "bg-violet-light shadow-[0_0_8px_var(--color-violet)]" },
     { label: "Prévu", cls: "border border-dashed border-ink-soft" },
+    { label: "Fait ✓", cls: "border border-ink-soft bg-ink-soft/40" },
     { label: "Manqué", cls: "bg-pink" },
-    { label: "Course principale", cls: "bg-yellow" },
-    { label: "Course secondaire", cls: "bg-violet-light" },
   ];
   return (
-    <ul className="flex flex-wrap gap-4 text-sm tracking-[1px] uppercase">
+    <ul className="flex max-w-[620px] flex-wrap gap-x-4 gap-y-1.5 text-sm tracking-[1px] uppercase">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={`inline-block size-3 ${i.cls}`} />
@@ -218,12 +221,26 @@ const SHORT: Record<PlanSession["type"], string> = {
 const labelOf = (s: PlanSession) => s.race?.name ?? SESSION_LABELS[s.type];
 const STATE_LABEL = { fait: "faite", prevu: "prévue", manque: "manquée" };
 
+/** Teintes douces, de la même famille que les types de séance de l'Historique. */
+const TYPE_COLOR: Record<PlanSession["type"], string> = {
+  footing: "var(--color-cyan-light)",
+  sortie_longue: "var(--color-yellow-light)",
+  fractionne: "var(--color-pink-light)",
+  course: "var(--color-yellow)",
+  autre: "var(--color-ink-soft)",
+};
+const typeColor = (s: PlanSession) => ({ "--type": TYPE_COLOR[s.type] }) as CSSProperties;
+
+/** Les courses et les séances manquées ont un fond plein ; les autres, la teinte de leur type. */
+const isFilled = (s: PlanSession) => s.state === "manque" || s.race !== null || s.type === "course";
+
 function cellClass(s: PlanSession) {
-  if (s.state === "fait") return "bg-cyan text-night hover:text-night";
   if (s.state === "manque") return "bg-pink text-night hover:text-night";
   if (s.race) return "bg-violet-light text-night shadow-[0_0_12px_var(--color-violet)] hover:text-night";
   if (s.type === "course") return "bg-yellow text-night shadow-[0_0_12px_var(--color-yellow)] hover:text-night";
-  return "border border-dashed border-ink-soft text-ink hover:border-cyan hover:text-ink";
+  const base = "border border-(--type) text-ink hover:text-ink";
+  if (s.state === "fait") return `${base} bg-(--type)/30 shadow-[0_0_10px_color-mix(in_srgb,var(--type)_35%,transparent)]`;
+  return `${base} border-dashed bg-(--type)/10 hover:bg-(--type)/20`;
 }
 
 /** Semaines regroupées par mois (celui de leur lundi). */
@@ -335,9 +352,15 @@ function DayCell({ date, today, session: s, selectedId }: { date: string; today:
           className={`relative flex min-h-[58px] flex-col items-center justify-end pb-1.5 text-[13px] leading-tight font-bold tracking-[1px] uppercase no-underline ${cellClass(s)} ${
             s.id === selectedId ? "outline-2 outline-offset-2 outline-white" : ring
           }`}
+          style={typeColor(s)}
         >
           <span className={dateCls}>{label}</span>
-          <span>{SHORT[s.type]}</span>
+          {s.state === "fait" && (
+            <span aria-hidden="true" className="absolute top-0.5 right-1.5 text-xs">
+              ✓
+            </span>
+          )}
+          <span className={isFilled(s) ? "" : "text-(--type)"}>{SHORT[s.type]}</span>
           <span>{km(s.targetDistanceM)} km</span>
         </Link>
       ) : (
@@ -390,12 +413,13 @@ function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                         className={`flex min-h-12 items-center justify-between gap-3 px-3 py-2 font-bold no-underline ${cellClass(s)} ${
                           s.id === selectedId ? "outline-2 outline-white" : ""
                         }`}
+                        style={typeColor(s)}
                       >
                         <span>
                           {capital(fullDay.format(dayAsDate(s.date)))}
-                          <span className="block text-sm font-semibold">
+                          <span className={`block text-sm font-semibold ${isFilled(s) ? "" : "text-(--type)"}`}>
                             {labelOf(s)}
-                            {s.state === "prevu" ? "" : ` · ${STATE_LABEL[s.state]}`}
+                            {s.state === "prevu" ? "" : ` · ${STATE_LABEL[s.state]}${s.state === "fait" ? " ✓" : ""}`}
                           </span>
                         </span>
                         <span className="shrink-0">{km(s.targetDistanceM)} km</span>
@@ -429,7 +453,7 @@ async function SessionTarget({ session }: { session: PlanSession }) {
 }
 
 function SessionDetail({ session: s, isNext, today }: { session: PlanSession; isNext: boolean; today: string }) {
-  const color = s.state === "manque" ? "var(--color-pink)" : s.race ? "var(--color-violet-light)" : s.type === "course" ? "var(--color-yellow)" : "var(--color-cyan)";
+  const color = s.state === "manque" ? "var(--color-pink)" : s.race ? "var(--color-violet-light)" : TYPE_COLOR[s.type];
   const easy = s.type === "footing" || s.type === "sortie_longue";
   const title = s.date === today && s.state === "prevu" ? "SÉANCE DU JOUR" : isNext ? "PROCHAINE SÉANCE" : "SÉANCE CHOISIE";
 

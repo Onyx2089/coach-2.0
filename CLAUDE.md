@@ -93,6 +93,7 @@ Navigation (menu hamburger en haut à droite, identique partout, volet `popover`
   - jaune `#FFD23F` (sortie longue, records)
   - vert `#4ADE80` (statut connecté)
   - violet `#B04BFF` (zone 3)
+  - teintes douces pour les séances du Plan : footing `#9AF3FF`, sortie longue `#FFE79C`, fractionné `#FF9FD0` (pointillé = prévu, fond coloré + ✓ = fait)
   - texte `#E9E6FF`, texte secondaire `#B7B2E0`, bordures neutres `#3A3470`
 - **Typo** : `Orbitron` (titres, chiffres) + `Rajdhani` (texte), Google Fonts. `Share Tech Mono` pour le côté terminal du coach.
 - **Titres** : majuscules, espacement des lettres, effet glitch (`text-shadow: 3px 0 #FF2E97, -3px 0 #22E4FF`), style `RUN_LOG`, `PLAN_12S`, `DATA_LAB`…
