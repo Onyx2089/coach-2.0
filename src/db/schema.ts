@@ -2,8 +2,10 @@
 // Appli mono-utilisateur : pas de table users, `settings` a une seule ligne.
 // RLS activée sur toutes les tables, sans policy : l'API REST publique de Supabase (clé anon)
 // ne voit rien ; l'appli passe par Postgres avec le rôle propriétaire, non soumis à la RLS.
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -94,6 +96,30 @@ export const activities = pgTable(
   (t) => [
     uniqueIndex("activities_garmin_id_idx").on(t.garminId),
     index("activities_started_at_idx").on(t.startedAt),
+  ],
+).enableRLS();
+
+/**
+ * Ressenti noté après une séance. Table à part : la synchro Garmin réécrit `activities`.
+ * Échelles et conseils dans src/lib/training/feeling.ts.
+ */
+export const sessionFeedback = pgTable(
+  "session_feedback",
+  {
+    activityId: integer("activity_id")
+      .primaryKey()
+      .references(() => activities.id, { onDelete: "cascade" }),
+    /** 1 = très facile … 5 = très dur. */
+    effort: smallint("effort").notNull(),
+    /** 0 = aucune, 1 = gêne légère, 2 = douleur. */
+    pain: smallint("pain").notNull().default(0),
+    painArea: text("pain_area"),
+    note: text("note"),
+    ...timestamps,
+  },
+  (t) => [
+    check("session_feedback_effort_check", sql`${t.effort} between 1 and 5`),
+    check("session_feedback_pain_check", sql`${t.pain} between 0 and 2`),
   ],
 ).enableRLS();
 

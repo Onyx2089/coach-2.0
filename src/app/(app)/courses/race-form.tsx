@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Choice } from "@/components/choice";
 import { formatPace } from "@/lib/format";
 import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
 import type { Race, RacePreview } from "@/lib/races";
@@ -224,47 +225,6 @@ export function RaceForm({ race, today }: { race: Race | null; today: string }) 
         </p>
       </div>
     </form>
-  );
-}
-
-function Choice({
-  legend,
-  name,
-  value,
-  onChange,
-  options,
-  error,
-}: {
-  legend: string;
-  name: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string; hint: string }[];
-  error?: React.ReactNode;
-}) {
-  return (
-    <fieldset>
-      <legend className={`${labelCls} mb-2`}>{legend}</legend>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {options.map((o) => (
-          <label key={o.value} className="cursor-pointer">
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              checked={value === o.value}
-              onChange={() => onChange(o.value)}
-              className="peer sr-only"
-            />
-            <span className="block h-full border border-line px-3.5 py-2.5 peer-checked:border-cyan peer-checked:bg-cyan/15 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cyan hover:border-cyan">
-              <span className="block text-[17px] font-bold">{o.label}</span>
-              <span className="block text-[15px] text-ink-soft">{o.hint}</span>
-            </span>
-          </label>
-        ))}
-      </div>
-      {error}
-    </fieldset>
   );
 }
 

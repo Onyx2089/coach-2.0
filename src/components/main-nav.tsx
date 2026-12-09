@@ -11,12 +11,10 @@ const LINKS = [
   { href: "/zones", label: "Zones" },
   { href: "/rapports", label: "Rapports" },
   { href: "/historique", label: "Historique" },
+  { href: "/ressenti", label: "Ressenti" },
   { href: "/stats", label: "Stats" },
   { href: "/config", label: "Config" },
 ] as const;
-
-/** Écrans pas encore intégrés : affichés barrés et non cliquables. */
-const SOON = ["Records", "Carte", "Coach"];
 
 const MENU_ID = "menu-principal";
 const closeMenu = () => document.getElementById(MENU_ID)?.hidePopover();
@@ -99,16 +97,6 @@ export function MainNav({ children }: { children?: ReactNode }) {
           <Suspense fallback={<NavLinks pathname={null} />}>
             <ActiveLinks />
           </Suspense>
-          <div className="border-t border-line pt-4">
-            <p className="px-4 text-sm text-ink-soft">Bientôt</p>
-            <ul className="mt-1 flex flex-wrap gap-x-4 px-4">
-              {SOON.map((label) => (
-                <li key={label} className="text-ink-soft/60 line-through decoration-pink/70 decoration-2">
-                  {label}
-                </li>
-              ))}
-            </ul>
-          </div>
           <div className="mt-auto border-t border-line pt-3">{children}</div>
         </div>
       </nav>

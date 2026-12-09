@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FeelingSummary } from "@/components/feeling-summary";
 import { NeonMap } from "@/components/neon-map";
 import { RunCharts } from "@/components/run-charts";
+import { getFeeling } from "@/lib/feeling";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { RUN_TYPES } from "@/lib/history";
 import { getRunPage, type RunPage } from "@/lib/run";
+import type { Feeling } from "@/lib/training/feeling";
 
 export const metadata: Metadata = { title: "Séance" };
 
@@ -32,7 +35,7 @@ export default function SessionPage({ params }: PageProps<"/seance/[id]">) {
 async function Session({ params }: { params: PageProps<"/seance/[id]">["params"] }) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
-  const run = await getRunPage(Number(id));
+  const [run, feeling] = await Promise.all([getRunPage(Number(id)), getFeeling(Number(id))]);
   if (!run) notFound();
   const t = RUN_TYPES.find((x) => x.key === run.type)!;
 
@@ -69,6 +72,8 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
         ))}
       </dl>
 
+      <FeelingPanel runId={run.id} feeling={feeling} />
+
       <div className="flex flex-wrap gap-5">
         <section className="min-w-0 flex-[1_1_420px] border border-cyan bg-[#070618] p-[18px] shadow-[0_0_18px_color-mix(in_srgb,var(--color-cyan)_27%,transparent)]">
           <h2 className="mb-2.5 font-display text-[15px] tracking-[3px] text-cyan">TRACÉ GPS</h2>
@@ -104,6 +109,27 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
         </section>
       </div>
     </>
+  );
+}
+
+function FeelingPanel({ runId, feeling }: { runId: number; feeling: Feeling | null }) {
+  return (
+    <section className="panel-plain flex flex-wrap items-center gap-x-5 gap-y-2 px-[18px] py-3">
+      <h2 className="font-display text-[15px] tracking-[3px] text-cyan">RESSENTI</h2>
+      <div className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
+        {feeling ? (
+          <>
+            <FeelingSummary feeling={feeling} />
+            {feeling.note && <p className="mt-1 break-words whitespace-pre-line text-ink-soft">{feeling.note}</p>}
+          </>
+        ) : (
+          <p className="text-ink-soft">Pas encore noté.</p>
+        )}
+      </div>
+      <Link href={`/ressenti?seance=${runId}`} className="inline-flex max-sm:ml-auto min-h-11 items-center font-bold">
+        {feeling ? "Modifier ›" : "Noter mon ressenti ›"}
+      </Link>
+    </section>
   );
 }
 

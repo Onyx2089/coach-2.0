@@ -1,15 +1,28 @@
 import { adjustmentAction } from "@/app/(app)/plan/actions";
 import { formatKm } from "@/lib/format";
 import type { PlanView } from "@/lib/plan";
+import { sessionDay } from "@/lib/training/labels";
 
-/** Proposition d'allègement après une semaine trop peu courue (écran Plan et Dashboard). */
-export function Adjustment({ doneM, plannedM, done, planned }: NonNullable<PlanView["adjustment"]>) {
+type Props = NonNullable<PlanView["adjustment"]>;
+
+function reasonText(a: Props): string {
+  if (a.reason === "douleur") {
+    const where = a.area && a.area !== "Autre" ? ` (${a.area.toLowerCase()})` : "";
+    return a.repeated
+      ? `Tu as signalé plusieurs fois la même gêne${where}, la dernière le ${sessionDay(a.date).toLowerCase()}.`
+      : `Tu as signalé une douleur${where} le ${sessionDay(a.date).toLowerCase()}. Ne cours pas tant qu’elle est là.`;
+  }
+  if (a.reason === "effort") return `Ces 7 derniers jours, ${a.count} séances faciles t’ont paru dures.`;
+  return `La semaine dernière, tu as fait ${a.done} séance${a.done > 1 ? "s" : ""} sur ${a.planned}, soit ${formatKm(a.doneM)} sur ${formatKm(a.plannedM)} prévus.`;
+}
+
+/** Proposition d'allègement du plan (écran Plan et Dashboard). */
+export function Adjustment(props: Props) {
   return (
     <section className="flex flex-col gap-3 border-l-[3px] border-pink bg-pink/[0.07] px-[18px] py-4">
       <h2 className="font-display text-sm tracking-[3px] text-pink">AJUSTEMENT // PROPOSÉ</h2>
       <p className="leading-snug">
-        La semaine dernière, tu as fait {done} séance{done > 1 ? "s" : ""} sur {planned}, soit {formatKm(doneM)} sur{" "}
-        {formatKm(plannedM)} prévus. Je te propose de repartir un peu plus bas, puis de remonter progressivement jusqu’à la
+        {reasonText(props)} Je te propose de repartir un peu plus bas, puis de remonter progressivement jusqu’à la
         course.
       </p>
       <form action={adjustmentAction} className="flex flex-wrap gap-2">

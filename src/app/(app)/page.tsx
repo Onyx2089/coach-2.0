@@ -2,6 +2,7 @@ import { Suspense, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { Adjustment } from "@/components/adjustment";
 import { SyncButton } from "@/components/sync-button";
+import { getRunToRate, type FeelingRun } from "@/lib/feeling";
 import { getPlan, type PlanView } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
 import { getDashboard, type DashboardData, type RunType } from "@/lib/dashboard";
@@ -48,12 +49,30 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  const [data, plan] = await Promise.all([getDashboard(), getPlan()]);
+  const [data, plan, toRate] = await Promise.all([getDashboard(), getPlan(), getRunToRate()]);
   return (
     <DashboardView data={data}>
       {plan?.adjustment && <Adjustment {...plan.adjustment} />}
+      {toRate && <RateRun run={toRate} />}
       <NextSession plan={plan} hasGoal={data.goal !== null} />
     </DashboardView>
+  );
+}
+
+/** Rappel : la dernière séance n'a pas encore de ressenti. */
+function RateRun({ run }: { run: FeelingRun }) {
+  return (
+    <section className="panel-plain flex flex-wrap items-center gap-x-6 gap-y-3 px-[22px] py-3">
+      <p className="min-w-0 flex-[1_1_320px]">
+        <strong>Comment c’était ?</strong>{" "}
+        <span className="text-ink-soft">
+          {sessionDay(run.date)} · {SESSION_LABELS[run.type]} {formatKm(run.distanceM)}
+        </span>
+      </p>
+      <Link href={`/ressenti?seance=${run.id}`} className="inline-flex min-h-11 items-center font-bold">
+        Noter mon ressenti ›
+      </Link>
+    </section>
   );
 }
 

@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { activities, goals, plannedSessions, trainingPlans } from "@/db/schema";
 import { requireAuth } from "./auth";
 import { addDays, parisDay, parisMidnight, weekStartOf } from "./dates";
+import { feelingsSince } from "./feeling";
+import { strainOf, type Strain } from "./training/feeling";
 import { generatePlan, MAX_WEEKS, MIN_WEEKS, paceHint, startingLongRun } from "./training/generate";
 import { matchWeek, sessionDate } from "./training/match";
 import { applyRaces, type DatedSession, type SecondaryRace } from "./training/races";
@@ -54,8 +56,8 @@ export type PlanView = {
   longDay: number;
   /** Course principale telle qu'elle était à la création du plan. */
   mainRace: { date: string; distanceM: number; description: string | null } | null;
-  /** Proposition d'allègement après une semaine trop peu courue. */
-  adjustment: { doneM: number; plannedM: number; done: number; planned: number } | null;
+  /** Proposition d'allègement : douleur ou séances trop dures (ressenti), ou semaine trop peu courue. */
+  adjustment: Strain | { reason: "volume"; doneM: number; plannedM: number; done: number; planned: number } | null;
 };
 
 export type PlanGoal = { id: number; race: string; raceDate: string; distanceM: number; targetTimeS: number | null };
@@ -74,6 +76,8 @@ export type PlanPage = {
 /** Semaine trop peu courue : moins de 60 % du volume prévu, ou moins de la moitié des séances. */
 const LOW_VOLUME = 0.6;
 const LOW_SESSIONS = 0.5;
+/** Jours de ressenti pris en compte pour proposer un allègement. */
+const FEELING_DAYS = 7;
 
 async function activeGoal(): Promise<PlanGoal | null> {
   const [g] = await db
@@ -257,16 +261,24 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
   const long = rows.find((s) => s.type === "sortie_longue");
   const main = stored.find((s) => s.type === "course");
 
-  // Allègement : semaine précédente trop peu courue, et encore au moins 3 semaines avant la course.
+  // Allègement, s'il reste au moins 3 semaines avant la course. Le ressenti passe en premier ; seul
+  // celui noté depuis la dernière réponse compte, pour ne pas reposer la même question.
   let adjustment: PlanView["adjustment"] = null;
-  if (current && current.number >= 2 && plan.weeks - current.number + 1 >= MIN_WEEKS) {
+  const canAdjust = current !== null && plan.weeks - current.number + 1 >= MIN_WEEKS;
+  if (canAdjust) {
+    const answers = rows.filter((s) => s.proposedChange !== null).map((s) => s.updatedAt.getTime());
+    const since = new Date(Math.max(plan.createdAt.getTime(), ...answers));
+    adjustment = strainOf(await feelingsSince(addDays(today, -FEELING_DAYS), since));
+  }
+  // Sinon, semaine précédente trop peu courue.
+  if (!adjustment && canAdjust && current.number >= 2) {
     const prev = weeks[current.number - 2];
     const reviewed = rows.some((s) => s.week === current.number && s.proposedChange !== null);
     const planned = prev.sessions.length;
     const done = prev.sessions.filter((s) => s.state === "fait").length;
     const low = prev.doneM < prev.plannedM * LOW_VOLUME || done < planned * LOW_SESSIONS;
     if (!reviewed && planned > 0 && low) {
-      adjustment = { doneM: prev.doneM, plannedM: prev.plannedM, done, planned };
+      adjustment = { reason: "volume", doneM: prev.doneM, plannedM: prev.plannedM, done, planned };
     }
   }
 
