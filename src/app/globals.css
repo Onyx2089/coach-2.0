@@ -75,3 +75,38 @@
   border: 1px solid var(--color-line);
   background-color: color-mix(in srgb, var(--color-panel) 80%, transparent);
 }
+
+/* Contrôles MapLibre aux couleurs du thème */
+.neon-map .maplibregl-ctrl-group {
+  background: var(--color-panel);
+  border: 1px solid var(--color-cyan);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-cyan) 40%, transparent);
+  border-radius: 0;
+}
+.neon-map .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+.neon-map .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--color-line);
+}
+.neon-map .maplibregl-ctrl-icon {
+  filter: invert(1) sepia(1) saturate(5) hue-rotate(140deg);
+}
+.neon-map .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.neon-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in srgb, var(--color-night) 85%, transparent);
+  color: var(--color-ink-soft);
+}
+.neon-map .maplibregl-ctrl-attrib a {
+  color: var(--color-ink-soft);
+}
+.neon-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+.neon-map .maplibregl-cooperative-gesture-screen {
+  background: color-mix(in srgb, var(--color-night) 70%, transparent);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  letter-spacing: 2px;
+}

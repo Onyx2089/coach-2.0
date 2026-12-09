@@ -23,6 +23,8 @@ export type RunPage = {
   splits: (KmSplit & { paceSPerKm: number })[];
   /** Tracé projeté dans un repère 0..1 (x vers l'est, y vers le sud), proportions respectées. */
   track: { points: [number, number][]; aspect: number } | null;
+  /** Tracé brut [lat, lon], pour la carte. */
+  coords: [number, number][];
   charts: { d: number[]; pace: (number | null)[]; hr: (number | null)[] } | null;
 };
 
@@ -34,6 +36,8 @@ export async function getRunPage(id: number): Promise<RunPage | null> {
   const splits = (Array.isArray(r.splits) ? (r.splits as KmSplit[]) : [])
     .filter((s) => s.distanceM > 0)
     .map((s) => ({ ...s, paceSPerKm: s.durationS / (s.distanceM / 1000) }));
+
+  const coords = r.polyline ? decodePolyline(r.polyline) : [];
 
   return {
     id: r.id,
@@ -49,7 +53,8 @@ export async function getRunPage(id: number): Promise<RunPage | null> {
     avgCadence: r.avgCadence,
     claudeNote: r.claudeNote,
     splits,
-    track: r.polyline ? projectTrack(decodePolyline(r.polyline)) : null,
+    track: coords.length ? projectTrack(coords) : null,
+    coords,
     charts: buildCharts(r.streams as Partial<Streams> | null),
   };
 }

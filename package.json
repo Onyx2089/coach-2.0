@@ -9,10 +9,12 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "postinstall": "node scripts/copy-maplibre-worker.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
+    "maplibre-gl": "^6.21.0",
     "next": "16.5.1",
     "postgres": "^4.3.0",
     "react": "19.3.1",

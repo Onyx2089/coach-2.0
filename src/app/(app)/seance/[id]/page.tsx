@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { NeonMap } from "@/components/neon-map";
 import { RunCharts } from "@/components/run-charts";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { RUN_TYPES } from "@/lib/history";
@@ -71,7 +72,11 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
       <div className="flex flex-wrap gap-5">
         <section className="min-w-0 flex-[1_1_420px] border border-cyan bg-[#070618] p-[18px] shadow-[0_0_18px_color-mix(in_srgb,var(--color-cyan)_27%,transparent)]">
           <h2 className="mb-2.5 font-display text-[15px] tracking-[3px] text-cyan">TRACÉ GPS</h2>
-          {run.track ? <Track track={run.track} /> : <p className="text-ink-soft">Pas de tracé GPS (tapis ?).</p>}
+          {run.track ? (
+            <NeonMap coords={run.coords} fallback={<Track track={run.track} />} />
+          ) : (
+            <p className="text-ink-soft">Pas de tracé GPS (tapis ?).</p>
+          )}
         </section>
 
         <section className="panel min-w-0 flex-[1_1_420px] p-[18px]" style={{ ["--glow" as string]: "var(--color-pink)" }}>
