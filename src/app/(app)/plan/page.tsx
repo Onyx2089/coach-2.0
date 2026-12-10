@@ -5,7 +5,7 @@ import { Adjustment } from "@/components/adjustment";
 import { addDays, dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getPlanPage, type PlanGoal, type PlanPage as PlanData, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
-import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
+import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
 import { getZones, sessionTarget } from "@/lib/zones";
 import { PlanForm } from "./plan-form";
 
@@ -17,8 +17,6 @@ const longDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone:
 const fullDay = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const monthYear = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
 const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
-const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-const km = (m: number) => nf.format(m / 1000);
 const glow = (color: string) => ({ "--glow": color }) as CSSProperties;
 
 const capital = (t: string) => t[0].toUpperCase() + t.slice(1);
@@ -195,7 +193,7 @@ function Create({ goal, start }: { goal: PlanGoal; start: PlanData["start"] }) {
     <section className="panel flex max-w-[780px] flex-col gap-4 p-6">
       <h2 className="font-display text-base tracking-[3px] text-cyan">CRÉER // MON PLAN</h2>
       <p>
-        Le plan va de la date de ton choix jusqu’à la course, en 14 semaines au plus. Les distances partent de
+        Le plan va de la date de ton choix jusqu’à la course, en 14 semaines au plus. Les durées partent de
         tes sorties récentes, puis montent doucement, avec une semaine allégée toutes les 4 semaines.
       </p>
       <p className="text-ink-soft">
@@ -219,6 +217,8 @@ const SHORT: Record<PlanSession["type"], string> = {
 };
 /** Nom de la course secondaire, sinon type de séance. */
 const labelOf = (s: PlanSession) => s.race?.name ?? SESSION_LABELS[s.type];
+/** « 45 min » pour un entraînement, « 10,0 km » pour une course. */
+const size = (s: PlanSession) => sessionSize(s.targetDurationS, s.targetDistanceM);
 const STATE_LABEL = { fait: "faite", prevu: "prévue", manque: "manquée" };
 
 /** Teintes douces, de la même famille que les types de séance de l'Historique. */
@@ -254,12 +254,13 @@ function byMonth(weeks: PlanWeek[]) {
   return groups;
 }
 
-function WeekKm({ week, today }: { week: PlanWeek; today: string }) {
-  if (week.start > today) return <>{km(week.plannedM)}</>;
+/** Temps prévu, ou couru / prévu pour une semaine commencée. */
+function WeekTime({ week, today }: { week: PlanWeek; today: string }) {
+  if (week.start > today) return <span className="whitespace-nowrap">{week.plannedS > 0 ? formatDuration(week.plannedS) : "repos"}</span>;
   return (
     <>
-      <span className="text-cyan">{km(week.doneM)}</span>
-      <span className="text-ink-soft"> / {km(week.plannedM)}</span>
+      <span className="whitespace-nowrap text-cyan">{formatDuration(week.doneS)}</span>{" "}
+      <span className="whitespace-nowrap text-ink-soft">/ {formatDuration(week.plannedS)}</span>
     </>
   );
 }
@@ -279,8 +280,8 @@ function Grid({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                 {d}
               </th>
             ))}
-            <th scope="col" className="w-[76px] text-right">
-              Km
+            <th scope="col" className="w-[88px] text-right">
+              Temps
             </th>
           </tr>
         </thead>
@@ -320,7 +321,7 @@ function Grid({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                       />
                     ))}
                     <td className="pr-1 text-right font-display text-[13px]">
-                      <WeekKm week={w} today={plan.today} />
+                      <WeekTime week={w} today={plan.today} />
                     </td>
                   </tr>
                 );
@@ -348,8 +349,8 @@ function DayCell({ date, today, session: s, selectedId }: { date: string; today:
           href={`/plan?s=${s.id}`}
           scroll={false}
           aria-current={s.id === selectedId ? "true" : undefined}
-          aria-label={`${fullDay.format(dayAsDate(date))} : ${labelOf(s)} ${formatKm(s.targetDistanceM)}, ${STATE_LABEL[s.state]}`}
-          className={`relative flex min-h-[58px] flex-col items-center justify-end pb-1.5 text-[13px] leading-tight font-bold tracking-[1px] uppercase no-underline ${cellClass(s)} ${
+          aria-label={`${fullDay.format(dayAsDate(date))} : ${labelOf(s)} ${size(s)}, ${STATE_LABEL[s.state]}`}
+          className={`relative flex min-h-[72px] flex-col items-center justify-end pb-1.5 text-[13px] leading-tight font-bold tracking-[1px] uppercase no-underline ${cellClass(s)} ${
             s.id === selectedId ? "outline-2 outline-offset-2 outline-white" : ring
           }`}
           style={typeColor(s)}
@@ -361,10 +362,13 @@ function DayCell({ date, today, session: s, selectedId }: { date: string; today:
             </span>
           )}
           <span className={isFilled(s) ? "" : "text-(--type)"}>{SHORT[s.type]}</span>
-          <span>{km(s.targetDistanceM)} km</span>
+          <span className="normal-case">{size(s)}</span>
+          {s.targetDurationS !== null && s.state !== "manque" && (
+            <span className="text-xs font-medium tracking-normal normal-case opacity-75">~{formatKm(s.targetDistanceM)}</span>
+          )}
         </Link>
       ) : (
-        <span className={`relative block min-h-[58px] border border-grid ${ring}`}>
+        <span className={`relative block min-h-[72px] border border-grid ${ring}`}>
           <span className={`${dateCls} ${isToday ? "text-pink" : "text-ink-soft/70"}`}>{label}</span>
           <span className="sr-only"> repos</span>
         </span>
@@ -400,7 +404,7 @@ function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                     </span>
                   </span>
                   <span className="shrink-0 font-display text-[13px]">
-                    <WeekKm week={w} today={plan.today} /> km
+                    <WeekTime week={w} today={plan.today} />
                   </span>
                 </summary>
                 {w.sessions.length === 0 && <p className="pb-3.5 text-ink-soft">Repos : ne cours pas cette semaine.</p>}
@@ -422,7 +426,12 @@ function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                             {s.state === "prevu" ? "" : ` · ${STATE_LABEL[s.state]}${s.state === "fait" ? " ✓" : ""}`}
                           </span>
                         </span>
-                        <span className="shrink-0">{km(s.targetDistanceM)} km</span>
+                        <span className="shrink-0 text-right">
+                          {size(s)}
+                          {s.targetDurationS !== null && s.state !== "manque" && (
+                            <span className="block text-sm font-medium opacity-75">~{formatKm(s.targetDistanceM)}</span>
+                          )}
+                        </span>
                       </Link>
                     </li>
                   ))}
@@ -466,10 +475,13 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
           <span className="text-base font-semibold text-ink-soft"> · {relativeDay(today, s.date)}</span>
         </p>
         <p className="text-lg font-bold" style={{ color }}>
-          {labelOf(s)} {formatKm(s.targetDistanceM)}
+          {labelOf(s)} {size(s)}
         </p>
-        {s.estimatedS !== null && s.state === "prevu" && easy && (
-          <p className="text-ink-soft">~{formatDuration(s.estimatedS)} à ton allure habituelle</p>
+        {s.targetDurationS !== null && s.state === "prevu" && (
+          <p className="leading-snug text-ink-soft">
+            À ta vitesse habituelle, tu ferais environ {formatKm(s.targetDistanceM)}. C’est une idée, pas un objectif :
+            seul le temps compte.
+          </p>
         )}
       </div>
       {s.description && <p className="leading-snug">{s.description}</p>}
@@ -483,7 +495,7 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
         <div className="flex flex-col gap-2 border-t border-line pt-3">
           <p>
             <strong className="text-cyan">Faite : </strong>
-            {formatKm(s.run.distanceM)} en {formatDuration(s.run.durationS)}
+            {formatDuration(s.run.durationS)}, {formatKm(s.run.distanceM)}
             {s.run.distanceM > 0 && ` (${formatPace(s.run.durationS / (s.run.distanceM / 1000))} /km)`}
             {s.run.date !== s.date && `, ${sessionDay(s.run.date).toLowerCase()}`}
           </p>

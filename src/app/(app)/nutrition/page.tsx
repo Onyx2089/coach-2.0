@@ -5,7 +5,7 @@ import { dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm } from "@/lib/format";
 import { getNutritionPage, type FuelRace, type LastRun } from "@/lib/nutrition";
 import type { PlanSession } from "@/lib/plan";
-import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
+import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
 import { drinkAfter, isDemanding, LIGHT_MEALS, racePrep, RECOVERY_MEALS, sessionFuel, type FuelStep } from "@/lib/training/nutrition";
 
 export const metadata: Metadata = { title: "Nutrition" };
@@ -81,17 +81,17 @@ function NextSession({ session: s, today }: { session: PlanSession | null; today
       ) : (
         <>
           <p className="text-xl font-bold">
-            {s.race?.name ?? SESSION_LABELS[s.type]} {formatKm(s.targetDistanceM)}
+            {s.race?.name ?? SESSION_LABELS[s.type]} {sessionSize(s.targetDurationS, s.targetDistanceM)}
             <span className="block text-base font-semibold text-ink-soft">
               <span className="inline-block first-letter:uppercase">{longDate(s.date)}</span>,{" "}
               {daysLeft(today, s.date)}
-              {s.estimatedS !== null && s.type !== "course" && ` · environ ${formatDuration(s.estimatedS)}`}
+              {s.targetDurationS !== null && ` · environ ${formatKm(s.targetDistanceM)}`}
             </span>
           </p>
           {s.type === "course" ? (
             <p>C’est une course : suis la préparation plus bas.</p>
           ) : (
-            <Steps steps={sessionFuel(s.type, s.estimatedS ?? (s.targetDistanceM / 1000) * 480)} color={color} />
+            <Steps steps={sessionFuel(s.type, s.estimatedS)} color={color} />
           )}
         </>
       )}

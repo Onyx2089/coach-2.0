@@ -187,6 +187,9 @@ export const plannedSessions = pgTable(
     /** 1 = lundi … 7 = dimanche. */
     dayOfWeek: smallint("day_of_week").notNull(),
     type: runType("type").notNull(),
+    /** Durée prévue (s) : c'est elle qui compte. NULL pour une course. */
+    targetDurationS: integer("target_duration_s"),
+    /** Distance de la course ; pour un entraînement, simple estimation à la création du plan. */
     targetDistanceM: real("target_distance_m"),
     description: text("description"),
     status: sessionStatus("status").notNull().default("prevu"),

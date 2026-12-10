@@ -56,15 +56,16 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et Stats : tout e
 | `/records?succes=debloques\|en-cours` | Records personnels et succès |
 | `/config` | Clé Garmin, réglages du rapport (pas encore utilisés) |
 
-**Plan** (`generate.ts`, `draft.ts`, `match.ts`)
-- L'utilisateur choisit ses jours (2 à 5), celui de la sortie longue et la date de début. Le plan est construit à rebours depuis la course : 14 semaines max, +1,5 km par sortie longue au plus, semaine allégée toutes les 4, fractionné après le premier tiers, affûtage.
+**Plan** (`generate.ts`, `draft.ts`, `match.ts`, `pace.ts`)
+- **Les entraînements sont en durée** (`planned_sessions.target_duration_s`), seules les courses sont en distance (durée NULL). Les kilomètres affichés sont une **idée, jamais un objectif** : durée × allure habituelle (`usualPace` : médiane des 10 derniers footings, sans les fractionnés reconnus à leur nom), recalculés à la lecture. `target_distance_m` ne sert donc que pour les courses.
+- L'utilisateur choisit ses jours (2 à 5), celui de la sortie longue et la date de début. Le plan est construit à rebours depuis la course : 14 semaines max, +12 min 30 par sortie longue au plus (2 h 15 au maximum pour un semi), semaine allégée toutes les 4, fractionné après le premier tiers, affûtage.
 - L'état fait / manqué est **calculé à la lecture** (même jour, puis séance la plus proche de la semaine).
 - Après une semaine trop peu courue, ou d'après les ressentis, un ajustement est proposé (`src/components/adjustment.tsx`, sur Plan et Dashboard). La réponse est gardée dans `planned_sessions.proposed_change`.
 
 **Courses** (`races.ts`)
 - Table `goals` : une seule course principale (`active = true`). `target_time_s` NULL = la finir. Changer la principale ne refait pas le plan : l'écran Plan le signale.
-- Les courses secondaires ne sont **pas écrites** dans `planned_sessions` : elles sont intégrées à la lecture, avec un `id` négatif dans `PlanView`. Elles remplacent la séance du jour et la sortie longue voisine (1 jour, 2 si la course fait au moins la moitié de sa distance), sinon la séance la plus proche. Veille : 4 km au plus. Pas de fractionné dans les 6 jours avant ; avec un temps visé, dernière séance courte. Les séances antérieures à l'ajout ne bougent pas.
-- Récupération (`recoveryAfter`) : environ 1 jour sans courir par tranche de 5 km moins un, pas de fractionné pendant 0,7 jour par km (7 au moins avec un temps visé). Première moitié : 4 km au plus. Sortie longue réduite de 30 % dans la première moitié, ou si la course fait au moins 15 km. Une course courue avant le début du plan compte aussi.
+- Les courses secondaires ne sont **pas écrites** dans `planned_sessions` : elles sont intégrées à la lecture, avec un `id` négatif dans `PlanView`. Elles remplacent la séance du jour et la sortie longue voisine (1 jour, 2 si la course fait au moins la moitié de sa distance), sinon la séance la plus proche. Veille : 35 min au plus. Pas de fractionné dans les 6 jours avant ; avec un temps visé, dernière séance courte. Les séances antérieures à l'ajout ne bougent pas.
+- Récupération (`recoveryAfter`) : environ 1 jour sans courir par tranche de 5 km moins un, pas de fractionné pendant 0,7 jour par km (7 au moins avec un temps visé). Première moitié : 35 min au plus. Sortie longue réduite de 30 % dans la première moitié, ou si la course fait au moins 15 km. Une course courue avant le début du plan compte aussi.
 - Après la course principale, `recoveryPlan` ajoute 1 à 4 semaines à l'affichage (`PlanView.recovery`), jamais enregistrées.
 
 **Zones** (`zones.ts`)
@@ -131,4 +132,3 @@ Le schéma commenté est dans `src/db/schema.ts`. À savoir en plus :
 
 1. **Rapports automatiques** : appel à l'API Claude (`ANTHROPIC_API_KEY`), cron du lundi matin (Vercel Hobby : une exécution par jour au plus, dans une fenêtre d'une heure), envoi par mail, notification ou Notion. Garder le format de `src/lib/reports.ts`.
 2. **Hébergement en France** : Vercel tourne à Washington (`iad1`) et Supabase en Irlande (`eu-west-1`), soit environ 80 ms par requête. Nouveau projet Supabase à Paris (`eu-west-3`), `npm run db:migrate`, **copie des données** (la synchro Garmin ne ramène que les séances : copier aussi rapports, `claude_note`, types corrigés, courses, plan, ressentis et réglages), `"regions": ["cdg1"]` dans `vercel.json`, nouvelle `DATABASE_URL` sur Vercel, puis suppression de l'ancien projet.
-3. **Plan en temps plutôt qu'en distance** (demandé le 11 décembre 2026) : chaque entraînement est donné en durée (ex. « footing 45 min ») et non plus en kilomètres, d'après la vitesse habituelle de l'utilisateur. Pistes, à valider avec lui avant de coder : partir des allures déjà calculées pour Zones, garder la distance estimée en petit, laisser les courses en distance. À revoir en même temps : `planned_sessions.target_distance_m`, `generate.ts`, `match.ts`, `races.ts`, l'ajustement, et les écrans Plan, Dashboard, Nutrition et Progression.

@@ -81,9 +81,12 @@ export function compareMonths(runs: ProgressRun[], today: string): MonthComparis
 
 export type RoadWeek = {
   start: string;
-  /** Plus longue séance prévue, et plus longue sortie courue (m). */
+  /** Plus longue séance prévue (distance estimée pour un entraînement), et plus longue sortie courue. */
   plannedM: number;
+  /** Durée prévue (s) ; null pour une course ou une semaine de repos. */
+  plannedS: number | null;
   doneM: number;
+  doneS: number;
   kind: "entrainement" | "course" | "objectif";
   /** Nom de la course, s'il y en a une cette semaine. */
   race: string | null;
@@ -91,7 +94,7 @@ export type RoadWeek = {
 
 type PlannedWeek = {
   start: string;
-  sessions: { type: string; targetDistanceM: number; race?: { name: string } | null }[];
+  sessions: { type: string; targetDurationS: number | null; targetDistanceM: number; race?: { name: string } | null }[];
 };
 
 /** Plus longue distance de chaque semaine du plan, prévue et courue. */
@@ -102,11 +105,16 @@ export function roadToRace(weeks: PlannedWeek[], runs: ProgressRun[], goalName: 
       (a, s) => (!a || s.targetDistanceM > a.targetDistanceM ? s : a),
       null,
     );
+    const done = runs
+      .filter((r) => r.date >= w.start && r.date < end)
+      .reduce<ProgressRun | null>((a, r) => (!a || r.distanceM > a.distanceM ? r : a), null);
     const isGoal = longest?.type === "course" && !longest.race;
     return {
       start: w.start,
       plannedM: longest?.targetDistanceM ?? 0,
-      doneM: runs.filter((r) => r.date >= w.start && r.date < end).reduce((a, r) => Math.max(a, r.distanceM), 0),
+      plannedS: longest?.targetDurationS ?? null,
+      doneM: done?.distanceM ?? 0,
+      doneS: done?.durationS ?? 0,
       kind: isGoal ? "objectif" : longest?.race ? "course" : "entrainement",
       race: isGoal ? goalName : (longest?.race?.name ?? null),
     };

@@ -5,9 +5,10 @@ import { activities, goals, plannedSessions, trainingPlans } from "@/db/schema";
 import { requireAuth } from "./auth";
 import { addDays, parisDay, parisMidnight } from "./dates";
 import { feelingsSince } from "./feeling";
+import { DEFAULT_PACE_S, estimateDistance, round5min, usualPace } from "./training/pace";
 import { strainOf, type Strain } from "./training/feeling";
 import { draftPlan, latestStart } from "./training/draft";
-import { generatePlan, MIN_WEEKS, paceHint, recoveryPlan, startingLongRun } from "./training/generate";
+import { generatePlan, MIN_WEEKS, paceHint, recoveryPlan, startingLongRun, type GeneratedSession } from "./training/generate";
 import { matchWeek, sessionDate } from "./training/match";
 import { applyRaces, type DatedSession, type SecondaryRace } from "./training/races";
 
@@ -22,13 +23,16 @@ export type PlanSession = {
   day: number;
   date: string;
   type: RunType;
+  /** Durée prévue (s) ; null pour une course. */
+  targetDurationS: number | null;
+  /** Distance de la course, ou estimation à l'allure habituelle. */
   targetDistanceM: number;
   description: string | null;
   /** Course secondaire intégrée au plan. */
   race: DatedSession["race"] | null;
   state: SessionState;
-  /** Durée estimée (s), d'après l'allure récente en footing. */
-  estimatedS: number | null;
+  /** Durée prévue ou, pour une course, temps couru, temps visé ou estimation à l'allure habituelle (s). */
+  estimatedS: number;
   run: {
     id: number;
     date: string;
@@ -40,7 +44,7 @@ export type PlanSession = {
   } | null;
 };
 
-export type PlanWeek = { number: number; start: string; plannedM: number; doneM: number; sessions: PlanSession[] };
+export type PlanWeek = { number: number; start: string; plannedS: number; doneS: number; doneM: number; sessions: PlanSession[] };
 
 export type PlanView = {
   id: number;
@@ -60,7 +64,7 @@ export type PlanView = {
   /** Course principale telle qu'elle était à la création du plan. */
   mainRace: { date: string; distanceM: number; description: string | null } | null;
   /** Proposition d'allègement : douleur ou séances trop dures (ressenti), ou semaine trop peu courue. */
-  adjustment: Strain | { reason: "volume"; doneM: number; plannedM: number; done: number; planned: number } | null;
+  adjustment: Strain | { reason: "volume"; doneS: number; plannedS: number; done: number; planned: number } | null;
 };
 
 export type PlanGoal = { id: number; race: string; raceDate: string; distanceM: number; targetTimeS: number | null };
@@ -76,7 +80,7 @@ export type PlanPage = {
   start: { min: string; max: string; suggested: string } | null;
 };
 
-/** Semaine trop peu courue : moins de 60 % du volume prévu, ou moins de la moitié des séances. */
+/** Semaine trop peu courue : moins de 60 % du temps prévu, ou moins de la moitié des séances. */
 const LOW_VOLUME = 0.6;
 const LOW_SESSIONS = 0.5;
 /** Jours de ressenti pris en compte pour proposer un allègement. */
@@ -138,20 +142,50 @@ const planRange = (p: { startDate: string; weeks: number }) => ({
   end: addDays(p.startDate, p.weeks * 7 - 1),
 });
 
-const toDated = (startDate: string, rows: (typeof plannedSessions.$inferSelect)[]): DatedSession[] =>
-  rows.map((s) => ({
-    id: s.id,
-    date: sessionDate(startDate, s.week, s.dayOfWeek),
+/** Allure habituelle en footing (s/km), d'après les dernières séances. */
+async function currentPace(): Promise<number> {
+  const rows = await db
+    .select({ name: activities.name, distanceM: activities.distanceM, paceSPerKm: activities.avgPaceSPerKm })
+    .from(activities)
+    .where(eq(activities.type, "footing"))
+    .orderBy(desc(activities.startedAt))
+    .limit(30);
+  return usualPace(rows);
+}
+
+/** Les entraînements sont en durée : leur distance est estimée à l'allure habituelle `pace`. */
+const toDated = (startDate: string, rows: (typeof plannedSessions.$inferSelect)[], pace: number): DatedSession[] =>
+  rows.map((s) => {
+    const stored = s.targetDistanceM ?? 0;
+    // Séance enregistrée sans durée (avant la migration 0005).
+    const durationS = s.type === "course" ? null : (s.targetDurationS ?? round5min((stored / 1000) * DEFAULT_PACE_S));
+    return {
+      id: s.id,
+      date: sessionDate(startDate, s.week, s.dayOfWeek),
+      type: s.type,
+      durationS,
+      distanceM: durationS === null ? stored : estimateDistance(durationS, pace),
+      description: s.description,
+    };
+  });
+
+/** Lignes à enregistrer pour des séances générées. */
+const toRows = (planId: number, sessions: GeneratedSession[], pace: number) =>
+  sessions.map((s) => ({
+    planId,
+    week: s.week,
+    dayOfWeek: s.day,
     type: s.type,
-    distanceM: s.targetDistanceM ?? 0,
+    targetDurationS: s.durationS,
+    targetDistanceM: s.durationS === null ? s.distanceM : estimateDistance(s.durationS, pace),
     description: s.description,
   }));
 
 /** Séances enregistrées du plan actif, sans les courses secondaires. */
 export async function plannedBase(): Promise<{ sessions: DatedSession[]; start: string; end: string } | null> {
   await requireAuth();
-  const plan = await activePlan();
-  return plan && { sessions: toDated(plan.startDate, await planRows(plan.id)), ...planRange(plan) };
+  const [plan, pace] = await Promise.all([activePlan(), currentPace()]);
+  return plan && { sessions: toDated(plan.startDate, await planRows(plan.id), pace), ...planRange(plan) };
 }
 
 /** Identifiants des séances de récupération : négatifs, loin de ceux des courses secondaires. */
@@ -166,17 +200,17 @@ export async function getPlan(): Promise<PlanView | null> {
 async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
   await requireAuth();
   const { ymd: today } = parisDay(new Date());
-  const plan = await activePlan();
+  const [plan, pace] = await Promise.all([activePlan(), currentPace()]);
   if (!plan) return null;
 
   const rows = await planRows(plan.id);
-  const stored = toDated(plan.startDate, rows);
+  const stored = toDated(plan.startDate, rows, pace);
   const days = [...new Set(rows.filter((s) => s.week < plan.weeks).map((s) => s.dayOfWeek))].sort((a, b) => a - b);
   const main = stored.find((s) => s.type === "course");
   const recovery = main && days.length ? recoveryPlan(main.distanceM, days) : { weeks: 0, sessions: [] };
   const recoveryStart = addDays(plan.startDate, plan.weeks * 7);
 
-  const [races, runs, recent] = await Promise.all([
+  const [races, runs] = await Promise.all([
     withRaces ? secondaryRaces() : [],
     db
       .select({
@@ -195,22 +229,15 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
         ),
       )
       .orderBy(asc(activities.startedAt)),
-    db
-      .select({ pace: activities.avgPaceSPerKm })
-      .from(activities)
-      .where(eq(activities.type, "footing"))
-      .orderBy(desc(activities.startedAt))
-      .limit(10),
   ]);
 
-  const paces = recent.flatMap((r) => (r.pace ? [r.pace] : [])).sort((a, b) => a - b);
-  const easyPace = paces.length ? paces[Math.floor(paces.length / 2)] : null;
   const dated = runs.map((r) => ({ ...r, date: parisDay(r.startedAt).ymd }));
 
   const everything = applyRaces(stored, races, planRange(plan));
 
   const recoverySessions: DatedSession[] = recovery.sessions.map(({ week, day, ...s }, i) => ({
     ...s,
+    distanceM: estimateDistance(s.durationS ?? 0, pace),
     id: RECOVERY_ID - i,
     date: sessionDate(recoveryStart, week, day),
   }));
@@ -222,7 +249,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
     const planned = from.filter((s) => s.date >= start && s.date < end);
     const matches = matchWeek(planned, weekRuns);
 
-    const sessions = planned.map(({ id, date, type, distanceM, description, race }): PlanSession => {
+    const sessions = planned.map(({ id, date, type, durationS, distanceM, description, race }): PlanSession => {
       const run = weekRuns.find((r) => r.id === matches.get(id));
       const z = (run?.hrZones ?? null) as Record<string, number> | null;
       const total = z ? Object.values(z).reduce((a, b) => a + b, 0) : 0;
@@ -232,11 +259,12 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
         day: parisDay(new Date(`${date}T12:00:00Z`)).weekday,
         date,
         type,
+        targetDurationS: durationS,
         targetDistanceM: distanceM,
         description,
         race: race ?? null,
         state: run ? "fait" : date < today ? "manque" : "prevu",
-        estimatedS: easyPace ? (distanceM / 1000) * easyPace : null,
+        estimatedS: durationS ?? run?.durationS ?? race?.targetTimeS ?? (distanceM / 1000) * pace,
         run: run
           ? {
               id: run.id,
@@ -252,7 +280,8 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
     return {
       number,
       start,
-      plannedM: planned.reduce((a, s) => a + s.distanceM, 0),
+      plannedS: sessions.reduce((a, s) => a + s.estimatedS, 0),
+      doneS: weekRuns.reduce((a, r) => a + r.durationS, 0),
       doneM: weekRuns.reduce((a, r) => a + r.distanceM, 0),
       sessions,
     };
@@ -279,9 +308,9 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
     const reviewed = rows.some((s) => s.week === current.number && s.proposedChange !== null);
     const planned = prev.sessions.length;
     const done = prev.sessions.filter((s) => s.state === "fait").length;
-    const low = prev.doneM < prev.plannedM * LOW_VOLUME || done < planned * LOW_SESSIONS;
+    const low = prev.doneS < prev.plannedS * LOW_VOLUME || done < planned * LOW_SESSIONS;
     if (!reviewed && planned > 0 && low) {
-      adjustment = { reason: "volume", doneM: prev.doneM, plannedM: prev.plannedM, done, planned };
+      adjustment = { reason: "volume", doneS: prev.doneS, plannedS: prev.plannedS, done, planned };
     }
   }
 
@@ -328,10 +357,10 @@ export async function getPlanPage(): Promise<PlanPage> {
   };
 }
 
-/** Plus longue course des `days` derniers jours. */
+/** Durée de la plus longue séance des `days` derniers jours. */
 async function longestSince(today: string, days: number): Promise<number> {
   const [r] = await db
-    .select({ d: max(activities.distanceM) })
+    .select({ d: max(activities.durationS) })
     .from(activities)
     .where(gte(activities.startedAt, parisMidnight(addDays(today, -days))));
   return r?.d ?? 0;
@@ -347,6 +376,7 @@ export async function createPlan(days: number[], longDay: number, from: string):
   const draft = draftPlan(goal.raceDate, from, days);
   if (!draft) return "La course est trop proche de cette date pour construire un plan (3 semaines minimum).";
 
+  const [longest, pace] = await Promise.all([longestSince(today, 42), currentPace()]);
   const sessions = generatePlan({
     weeks: draft.weeks,
     raceDay: parisDay(new Date(`${goal.raceDate}T12:00:00Z`)).weekday,
@@ -354,7 +384,7 @@ export async function createPlan(days: number[], longDay: number, from: string):
     targetTimeS: goal.targetTimeS,
     days,
     longDay,
-    startLongM: startingLongRun(await longestSince(today, 42)),
+    startLongS: startingLongRun(longest),
   }).filter((s) => sessionDate(draft.startDate, s.week, s.day) >= draft.firstDay);
 
   await db.transaction(async (tx) => {
@@ -363,16 +393,7 @@ export async function createPlan(days: number[], longDay: number, from: string):
       .insert(trainingPlans)
       .values({ goalId: goal.id, name: `Plan ${goal.race}`, startDate: draft.startDate, weeks: draft.weeks })
       .returning({ id: trainingPlans.id });
-    await tx.insert(plannedSessions).values(
-      sessions.map((s) => ({
-        planId: plan.id,
-        week: s.week,
-        dayOfWeek: s.day,
-        type: s.type,
-        targetDistanceM: s.distanceM,
-        description: s.description,
-      })),
-    );
+    await tx.insert(plannedSessions).values(toRows(plan.id, sessions, pace));
   });
   return null;
 }
@@ -386,7 +407,7 @@ export async function answerAdjustment(accept: boolean): Promise<void> {
   if (!plan?.currentWeek) return;
   const { currentWeek, today } = plan;
   // Lus avant la transaction : une requête hors `tx` y attendrait une autre connexion.
-  const [goal, longest] = await Promise.all([activeGoal(), longestSince(today, 28)]);
+  const [goal, longest, pace] = await Promise.all([activeGoal(), longestSince(today, 28), currentPace()]);
 
   await db.transaction(async (tx) => {
     if (accept) {
@@ -397,7 +418,7 @@ export async function answerAdjustment(accept: boolean): Promise<void> {
       const taken = new Set(
         plan.weeks.flatMap((w) => w.sessions).filter((s) => s.state !== "prevu").map((s) => `${s.week}-${s.day}`),
       );
-      const plannedLong = future.find((s) => s.type === "sortie_longue")?.targetDistanceM ?? Infinity;
+      const plannedLong = future.find((s) => s.type === "sortie_longue")?.targetDurationS ?? Infinity;
       const fresh = generatePlan({
         weeks: plan.weeks.length - currentWeek + 1,
         raceDay: race.day,
@@ -405,21 +426,12 @@ export async function answerAdjustment(accept: boolean): Promise<void> {
         targetTimeS: goal?.targetTimeS ?? null,
         days: plan.days,
         longDay: plan.longDay,
-        startLongM: Math.min(startingLongRun(longest), plannedLong),
+        startLongS: Math.min(startingLongRun(longest), plannedLong),
       })
         .map((s) => ({ ...s, week: s.week + currentWeek - 1 }))
         .filter((s) => sessionDate(plan.startDate, s.week, s.day) >= today && !taken.has(`${s.week}-${s.day}`));
       await tx.delete(plannedSessions).where(inArray(plannedSessions.id, future.map((s) => s.id)));
-      await tx.insert(plannedSessions).values(
-        fresh.map((s) => ({
-          planId: plan.id,
-          week: s.week,
-          dayOfWeek: s.day,
-          type: s.type,
-          targetDistanceM: s.distanceM,
-          description: s.description,
-        })),
-      );
+      await tx.insert(plannedSessions).values(toRows(plan.id, fresh, pace));
     }
     // Mémorise la réponse : la proposition ne revient pas cette semaine.
     await tx

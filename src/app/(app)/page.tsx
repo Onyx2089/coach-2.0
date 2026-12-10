@@ -4,7 +4,7 @@ import { Adjustment } from "@/components/adjustment";
 import { SyncButton } from "@/components/sync-button";
 import { getRunToRate, type FeelingRun } from "@/lib/feeling";
 import { getPlan, type PlanView } from "@/lib/plan";
-import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
+import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
 import { getDashboard, type DashboardData, type RunType } from "@/lib/dashboard";
 import {
   formatDay,
@@ -92,7 +92,10 @@ function NextSession({ plan, hasGoal }: { plan: PlanView | null; hasGoal: boolea
           <>
             <p className="mt-2 text-xl font-bold">
               {today ? "" : `${sessionDay(s.date)} · `}
-              {s.race?.name ?? SESSION_LABELS[s.type]} {formatKm(s.targetDistanceM)}
+              {s.race?.name ?? SESSION_LABELS[s.type]} {sessionSize(s.targetDurationS, s.targetDistanceM)}
+              {s.targetDurationS !== null && (
+                <span className="text-base font-semibold text-ink-soft"> · environ {formatKm(s.targetDistanceM)}</span>
+              )}
             </p>
             <p className="mt-1 leading-snug text-ink-soft">{s.description}</p>
           </>

@@ -1,5 +1,5 @@
 import { adjustmentAction } from "@/app/(app)/plan/actions";
-import { formatKm } from "@/lib/format";
+import { formatDuration } from "@/lib/format";
 import type { PlanView } from "@/lib/plan";
 import { sessionDay } from "@/lib/training/labels";
 
@@ -13,7 +13,7 @@ function reasonText(a: Props): string {
       : `Tu as signalé une douleur${where} le ${sessionDay(a.date).toLowerCase()}. Ne cours pas tant qu’elle est là.`;
   }
   if (a.reason === "effort") return `Ces 7 derniers jours, ${a.count} séances faciles t’ont paru dures.`;
-  return `La semaine dernière, tu as fait ${a.done} séance${a.done > 1 ? "s" : ""} sur ${a.planned}, soit ${formatKm(a.doneM)} sur ${formatKm(a.plannedM)} prévus.`;
+  return `La semaine dernière, tu as fait ${a.done} séance${a.done > 1 ? "s" : ""} sur ${a.planned}, soit ${formatDuration(a.doneS)} de course sur ${formatDuration(a.plannedS)} prévues.`;
 }
 
 /** Proposition d'allègement du plan (écran Plan et Dashboard). */

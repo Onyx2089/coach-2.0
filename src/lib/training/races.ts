@@ -4,6 +4,7 @@
 // une course remet donc d'elle-même les séances d'origine.
 import { formatDuration } from "../format";
 import { paceHint, type SessionType } from "./generate";
+import { round5min, roundHalfKm } from "./pace";
 
 export type SecondaryRace = {
   id: number;
@@ -20,6 +21,9 @@ export type DatedSession = {
   id: number;
   date: string;
   type: SessionType | "autre";
+  /** Durée prévue (s) ; null pour une course. */
+  durationS: number | null;
+  /** Distance de la course, ou estimation d'après la durée. */
   distanceM: number;
   description: string | null;
   /** Renseigné pour une course secondaire (la principale fait partie du plan). */
@@ -31,6 +35,16 @@ export const dayDiff = (a: string, b: string) =>
   Math.round((new Date(`${b}T12:00:00Z`).getTime() - new Date(`${a}T12:00:00Z`).getTime()) / 86400000);
 
 const NO_QUALITY = "Zone 2, allure où tu peux parler. Pas de fractionné :";
+
+/** Durée d'une séance courte, avant ou après une course. */
+const SHORT_S = 35 * 60;
+
+/** Séance ramenée à une autre durée ; sa distance estimée suit. */
+function resize(s: DatedSession, durationS: number): DatedSession {
+  if (!s.durationS || durationS === s.durationS) return s;
+  return { ...s, durationS, distanceM: roundHalfKm((s.distanceM * durationS) / s.durationS) };
+}
+const shorten = (s: DatedSession) => resize(s, Math.min(s.durationS ?? 0, SHORT_S));
 
 /** Au-delà, la sortie longue qui suit est raccourcie même en fin de récupération. */
 const LONG_RACE_M = 15000;
@@ -50,12 +64,11 @@ function recover(s: DatedSession, race: SecondaryRace, d: number): DatedSession 
   const why = `tu récupères de « ${race.name} ».`;
   if (s.type === "sortie_longue") {
     if (!early && race.distanceM < LONG_RACE_M) return s;
-    const distanceM = Math.round((s.distanceM * 0.7) / 500) * 500;
-    return { ...s, distanceM, description: `Tout en zone 2. Sortie raccourcie : ${why}` };
+    return { ...resize(s, round5min((s.durationS ?? 0) * 0.7)), description: `Tout en zone 2. Sortie raccourcie : ${why}` };
   }
-  const distanceM = early ? Math.min(s.distanceM, 4000) : s.distanceM;
-  if (s.type === "fractionne") return { ...s, type: "footing", distanceM, description: `${NO_QUALITY} ${why}` };
-  return early ? { ...s, distanceM, description: `Très facile, en zone 2 : ${why} Si tu as encore mal aux jambes, attends un jour de plus.` } : s;
+  const sized = early ? shorten(s) : s;
+  if (s.type === "fractionne") return { ...sized, type: "footing", description: `${NO_QUALITY} ${why}` };
+  return early ? { ...sized, description: `Très facile, en zone 2 : ${why} Si tu as encore mal aux jambes, attends un jour de plus.` } : s;
 }
 
 function raceDescription(r: SecondaryRace): string {
@@ -98,11 +111,11 @@ function applyRace(sessions: DatedSession[], race: SecondaryRace): DatedSession[
       if (d > 0) return recover(s, race, d) ?? [];
       if (d < 0 && d >= -6) {
         // La veille d'une course, séance courte ; pour viser un temps, dès trois jours avant.
-        const distanceM = d >= (timed ? -3 : -1) ? Math.min(s.distanceM, 4000) : s.distanceM;
+        const sized = d >= (timed ? -3 : -1) ? shorten(s) : s;
         if (s.type === "fractionne") {
-          return { ...s, type: "footing", distanceM, description: `${NO_QUALITY} tu cours « ${race.name} » cette semaine.` };
+          return { ...sized, type: "footing", description: `${NO_QUALITY} tu cours « ${race.name} » cette semaine.` };
         }
-        return s.type === "footing" ? { ...s, distanceM } : s;
+        return s.type === "footing" ? sized : s;
       }
       return s;
     });
@@ -110,6 +123,7 @@ function applyRace(sessions: DatedSession[], race: SecondaryRace): DatedSession[
     id: -race.id, // Négatif : ne se confond jamais avec une séance enregistrée.
     date: race.date,
     type: "course",
+    durationS: null,
     distanceM: race.distanceM,
     description: raceDescription(race),
     race: { id: race.id, name: race.name, targetTimeS: race.targetTimeS },
@@ -142,7 +156,7 @@ export function diffSessions(before: DatedSession[], after: DatedSession[]): Ses
   return dates.flatMap((date) => {
     const b = before.find((s) => s.date === date) ?? null;
     const a = after.find((s) => s.date === date) ?? null;
-    const same = a && b && a.type === b.type && a.distanceM === b.distanceM && a.race?.name === b.race?.name;
+    const same = a && b && a.type === b.type && a.durationS === b.durationS && a.distanceM === b.distanceM && a.race?.name === b.race?.name;
     return same ? [] : [{ date, before: b, after: a }];
   });
 }
@@ -167,7 +181,7 @@ export function raceWarnings(
   if (longest > 0 && race.distanceM > longest * 1.3) {
     const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
     out.push(
-      `Elle est nettement plus longue que ce que tu auras couru d’ici là (${nf.format(longest / 1000)} km au plus). Pars prudemment, ou choisis une distance plus courte.`,
+      `Elle est nettement plus longue que ce que tu auras couru d’ici là (environ ${nf.format(longest / 1000)} km au plus). Pars prudemment, ou choisis une distance plus courte.`,
     );
   }
   return out;

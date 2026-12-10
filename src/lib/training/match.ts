@@ -1,11 +1,15 @@
 // Rapproche les séances prévues des courses Garmin. Fonctions pures.
 import { addDays } from "../dates";
 
-export type MatchSession = { id: number; date: string; distanceM: number };
-export type MatchRun = { id: number; date: string; distanceM: number };
+/** `durationS` : durée prévue, ou null pour une course (comparée en distance). */
+export type MatchSession = { id: number; date: string; distanceM: number; durationS: number | null };
+export type MatchRun = { id: number; date: string; distanceM: number; durationS: number };
 
-/** Une course faite un autre jour ne compte que si elle couvre au moins cette part de la distance prévue. */
+/** Une course faite un autre jour ne compte que si elle couvre au moins cette part de la durée prévue. */
 const MIN_SHARE = 0.6;
+
+const longEnough = (s: MatchSession, r: MatchRun) =>
+  s.durationS === null ? r.distanceM >= s.distanceM * MIN_SHARE : r.durationS >= s.durationS * MIN_SHARE;
 
 const daysBetween = (a: string, b: string) =>
   Math.abs(new Date(`${a}T12:00:00Z`).getTime() - new Date(`${b}T12:00:00Z`).getTime()) / 86400000;
@@ -31,7 +35,7 @@ export function matchWeek(sessions: MatchSession[], runs: MatchRun[]): Map<numbe
     .filter((s) => !result.has(s.id))
     .flatMap((s) =>
       free
-        .filter((r) => !used.has(r.id) && r.distanceM >= s.distanceM * MIN_SHARE)
+        .filter((r) => !used.has(r.id) && longEnough(s, r))
         .map((r) => ({ s, r, d: daysBetween(s.date, r.date) })),
     )
     .sort((a, b) => a.d - b.d || a.s.date.localeCompare(b.s.date));

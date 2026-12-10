@@ -6,13 +6,12 @@ import { addDays, dayAsDate } from "@/lib/dates";
 import { formatClock, formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getProgressPage, type ProgressPage as ProgressData } from "@/lib/progress";
 import type { MonthTotals, RoadWeek, TrendPoint } from "@/lib/training/progress";
+import { sessionSize } from "@/lib/training/labels";
 import { ZONES_DAYS } from "@/lib/zones";
 
 export const metadata: Metadata = { title: "Progression" };
 
 const glow = (color: string) => ({ "--glow": color }) as CSSProperties;
-const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-const km = (m: number) => nf.format(m / 1000);
 const fmt = (options: Intl.DateTimeFormatOptions) => {
   const f = new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" });
   return (ymd: string) => f.format(dayAsDate(ymd)).replace(/^1 /, "1er ");
@@ -63,7 +62,7 @@ function Road({ data }: { data: ProgressData }) {
     );
   }
   const pct = longest ? Math.min(100, Math.round((longest.distanceM / goal.distanceM) * 100)) : 0;
-  const peak = Math.max(0, ...road.filter((w) => w.kind !== "objectif").map((w) => w.plannedM));
+  const peak = road.reduce<RoadWeek | null>((a, w) => (w.plannedS !== null && w.plannedS > (a?.plannedS ?? 0) ? w : a), null);
   const scale = Math.max(goal.distanceM, ...road.map((w) => Math.max(w.plannedM, w.doneM)));
 
   return (
@@ -107,16 +106,17 @@ function Road({ data }: { data: ProgressData }) {
       {road.length > 0 ? (
         <div className="border-t border-line pt-4">
           <h3 className="font-bold">La plus longue séance de chaque semaine</h3>
+          <p className="text-[15px] text-ink-soft">Longueur des barres : les kilomètres, estimés à ta vitesse habituelle.</p>
           <RoadLegend weeks={road} />
           <ol className="mt-3 flex flex-col gap-1.5">
             {road.map((w) => (
               <RoadRow key={w.start} week={w} scale={scale} today={today} />
             ))}
           </ol>
-          {peak > 0 && peak < goal.distanceM && (
+          {peak && peak.plannedM < goal.distanceM && (
             <p className="mt-3 leading-snug text-ink-soft">
-              Avant la course, ton plan monte jusqu’à {formatKm(peak)}. C’est normal de ne pas courir toute la distance à
-              l’entraînement : les derniers kilomètres se font le jour J, avec des jambes reposées.
+              À l’entraînement, ton plan monte jusqu’à {formatDuration(peak.plannedS ?? 0)}, soit environ {formatKm(peak.plannedM)}. C’est normal de ne pas courir toute la distance avant
+              la course : les derniers kilomètres se font le jour J, avec des jambes reposées.
             </p>
           )}
         </div>
@@ -161,7 +161,7 @@ function RoadRow({ week: w, scale, today }: { week: RoadWeek; scale: number; tod
   const current = today >= w.start && today < addDays(w.start, 7);
   const width = (m: number) => `${(m / scale) * 100}%`;
   return (
-    <li className="grid grid-cols-[64px_1fr_82px] items-center gap-2 sm:grid-cols-[84px_1fr_92px]" aria-current={current ? "date" : undefined}>
+    <li className="grid grid-cols-[60px_1fr_100px] items-center gap-2 sm:grid-cols-[84px_1fr_120px]" aria-current={current ? "date" : undefined}>
       <span className={`text-sm whitespace-nowrap ${current ? "font-bold text-pink" : "text-ink-soft"}`}>{shortDate(w.start)}</span>
       <span className="relative block h-5" aria-hidden="true">
         {w.plannedM > 0 && (
@@ -176,7 +176,8 @@ function RoadRow({ week: w, scale, today }: { week: RoadWeek; scale: number; tod
         )}
       </span>
       <span className="text-right text-sm font-bold whitespace-nowrap">
-        {w.doneM > 0 ? `${km(w.doneM)} / ${km(w.plannedM)} km` : w.plannedM > 0 ? `${km(w.plannedM)} km` : "repos"}
+        {w.doneM > 0 && `${w.plannedS === null ? formatKm(w.doneM) : formatDuration(w.doneS)} / `}
+        {w.plannedM > 0 ? sessionSize(w.plannedS, w.plannedM) : "repos"}
         {w.race && <span className="sr-only"> ({w.race})</span>}
       </span>
     </li>
