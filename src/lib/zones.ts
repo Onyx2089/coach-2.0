@@ -5,6 +5,7 @@ import { activities, goals } from "@/db/schema";
 import { requireAuth } from "./auth";
 import { addDays, parisDay, parisMidnight } from "./dates";
 import { formatPace } from "./format";
+import { isSustained } from "./training/progress";
 import { fitZoneLimits, paceBetween, predictTime, tempoPace, type Effort, type Range, type RunStreams, type ZoneTimes } from "./training/zones";
 
 export type EasyRun = { id: number; date: string; distanceM: number; easyPct: number; midPct: number; hardPct: number };
@@ -90,7 +91,7 @@ export async function getZones(): Promise<ZonesData> {
   const easyPace = z2 && z3 ? paceBetween(easy.flatMap((r) => r.curves ?? []), z2, z3) : null;
 
   // Efforts soutenus : au moins 90 % de la fréquence maximale en moyenne, sur 4,5 km ou plus.
-  const efforts = runs.filter((r) => maxHr && r.avgHr && r.avgHr >= maxHr * 0.9 && r.distanceM >= 4500 && r.durationS > 0);
+  const efforts = runs.filter((r) => isSustained(r, maxHr));
 
   const allZones = runs.flatMap((r) => r.zones ?? []);
   const perZone = (["z1", "z2", "z3", "z4", "z5"] as const).map((k) => allZones.reduce((a, z) => a + z[k], 0));

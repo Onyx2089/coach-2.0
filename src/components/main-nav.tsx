@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/historique", label: "Historique" },
   { href: "/ressenti", label: "Ressenti" },
   { href: "/stats", label: "Stats" },
+  { href: "/progression", label: "Progression" },
   { href: "/records", label: "Records" },
   { href: "/config", label: "Config" },
 ] as const;

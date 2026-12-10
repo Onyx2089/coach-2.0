@@ -81,7 +81,7 @@ Nom de l'appli : **Coach 2.0** (remplace « Foulée », nom des maquettes ; le c
 | `Carte.dc.html` | Carte des parcours (abandonné) | Tous les tracés superposés sur une carte sombre, parcours favoris cliquables. |
 | `Parametres.dc.html` | Config | Clé API Garmin (masquée, bouton Tester), jour/heure du rapport, canaux (mail, notification, Notion), style du rapport (coach concis / détaillé / chiffres seuls), objectif (course, date, temps visé). |
 
-Navigation (menu hamburger en haut à droite, identique partout, volet `popover` natif) : Dashboard · Plan · Courses · Zones · Nutrition · Rapports · Historique · Ressenti · Stats · Records · Config.
+Navigation (menu hamburger en haut à droite, identique partout, volet `popover` natif) : Dashboard · Plan · Courses · Zones · Nutrition · Rapports · Historique · Ressenti · Stats · Progression · Records · Config.
 
 ## 5. Charte graphique — cyberpunk néon
 
@@ -131,6 +131,8 @@ Navigation (menu hamburger en haut à droite, identique partout, volet `popover`
    **Nutrition (fait le 10 décembre 2026)** : `/nutrition?course=<id>`. Trois blocs choisis par l'utilisateur : conseils pour la prochaine séance du plan, dernière sortie (`calories` et `waterEstimated` de la réponse Garmin, dans `activities.raw`), préparation des courses de `goals`. Règles fixes sans IA dans `src/lib/training/nutrition.ts` (pur), selon la durée estimée. Pas de journal de repas, pas de saisie, aucune contrainte alimentaire. Rien n'est stocké.
 
    **Records (fait le 10 décembre 2026)** : `/records?succes=debloques|en-cours`. Tout est calculé à la lecture depuis `activities` (`src/lib/training/records.ts`, pur) ; la table `achievements` n’est pas utilisée. Les temps sur 1, 5, 10 km, semi et marathon sont cherchés n’importe où dans la séance avec les courbes `streams` (interpolation, à une ou deux secondes près). Série = semaines d’affilée avec au moins une sortie. Pas de succès lié au plan : il disparaîtrait en refaisant le plan.
+
+   **Progression (fait le 10 décembre 2026)** : `/progression`, titre `LEVEL_UP`. Quatre blocs choisis par l'utilisateur : route vers la course principale (plus longue séance de chaque semaine du plan, prévue et courue), temps estimés (Riegel, mêmes efforts soutenus que Zones : `isSustained`), mois en cours contre le précédent **arrêtés au même jour**, VO2max de la montre (`vO2MaxValue` dans `activities.raw`). Calculs purs dans `src/lib/training/progress.ts`, courbe `src/components/trend-chart.tsx`. Rien n'est stocké.
 
    **Téléphone (10 décembre 2026)** : tous les écrans sont vérifiés à 360 px de large. Sous 1024 px, l’Historique n’affiche pas le panneau de détail : une séance ouvre `/seance/<id>`, qui contient aussi les zones FC et la correction du type (`src/components/run-details.tsx`). Les courbes se dessinent à la largeur réelle (`useWidth`), pour garder des textes lisibles.
 
