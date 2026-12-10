@@ -219,7 +219,7 @@ const SHORT: Record<PlanSession["type"], string> = {
 const labelOf = (s: PlanSession) => s.race?.name ?? SESSION_LABELS[s.type];
 /** « 45 min » pour un entraînement, « 10,0 km » pour une course. */
 const size = (s: PlanSession) => sessionSize(s.targetDurationS, s.targetDistanceM);
-const STATE_LABEL = { fait: "faite", prevu: "prévue", manque: "manquée" };
+const STATE_LABEL = { fait: "faite", prevu: "prévue", attente: "en attente de synchro", manque: "manquée" };
 
 /** Teintes douces, de la même famille que les types de séance de l'Historique. */
 const TYPE_COLOR: Record<PlanSession["type"], string> = {
@@ -511,6 +511,12 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
             VOIR LA SÉANCE ›
           </Link>
         </div>
+      )}
+      {s.state === "attente" && (
+        <p className="text-ink-soft">
+          Garmin n’a pas encore été synchronisé depuis cette journée. Si tu as couru, utilise le bouton Synchroniser du{" "}
+          <Link href="/">Dashboard</Link>.
+        </p>
       )}
       {s.state === "manque" && (
         <p className="text-ink-soft">

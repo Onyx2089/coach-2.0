@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, gte, inArray, lt, max } from "drizzle-orm";
 import { db } from "@/db";
-import { activities, goals, plannedSessions, trainingPlans } from "@/db/schema";
+import { activities, goals, plannedSessions, settings, trainingPlans } from "@/db/schema";
 import { requireAuth } from "./auth";
 import { addDays, parisDay, parisMidnight } from "./dates";
 import { feelingsSince } from "./feeling";
@@ -9,12 +9,10 @@ import { DEFAULT_PACE_S, estimateDistance, round5min, usualPace } from "./traini
 import { strainOf, type Strain } from "./training/feeling";
 import { draftPlan, latestStart } from "./training/draft";
 import { generatePlan, MIN_WEEKS, paceHint, recoveryPlan, startingLongRun, type GeneratedSession } from "./training/generate";
-import { matchWeek, sessionDate } from "./training/match";
+import { matchWeek, sessionDate, sessionState, type SessionState } from "./training/match";
 import { applyRaces, type DatedSession, type SecondaryRace } from "./training/races";
 
 type RunType = (typeof activities.$inferSelect)["type"];
-
-export type SessionState = "fait" | "prevu" | "manque";
 
 export type PlanSession = {
   /** Négatif pour une course secondaire (elle n'est pas enregistrée dans le plan). */
@@ -210,8 +208,9 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
   const recovery = main && days.length ? recoveryPlan(main.distanceM, days) : { weeks: 0, sessions: [] };
   const recoveryStart = addDays(plan.startDate, plan.weeks * 7);
 
-  const [races, runs] = await Promise.all([
+  const [races, [sync], runs] = await Promise.all([
     withRaces ? secondaryRaces() : [],
+    db.select({ at: settings.garminLastSyncAt }).from(settings).where(eq(settings.id, 1)),
     db
       .select({
         id: activities.id,
@@ -232,6 +231,8 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
   ]);
 
   const dated = runs.map((r) => ({ ...r, date: parisDay(r.startedAt).ymd }));
+
+  const syncedOn = sync?.at ? parisDay(sync.at).ymd : null;
 
   const everything = applyRaces(stored, races, planRange(plan));
 
@@ -263,7 +264,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
         targetDistanceM: distanceM,
         description,
         race: race ?? null,
-        state: run ? "fait" : date < today ? "manque" : "prevu",
+        state: sessionState(date, run !== undefined, today, syncedOn),
         estimatedS: durationS ?? run?.durationS ?? race?.targetTimeS ?? (distanceM / 1000) * pace,
         run: run
           ? {
@@ -309,7 +310,9 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
     const planned = prev.sessions.length;
     const done = prev.sessions.filter((s) => s.state === "fait").length;
     const low = prev.doneS < prev.plannedS * LOW_VOLUME || done < planned * LOW_SESSIONS;
-    if (!reviewed && planned > 0 && low) {
+    // Dernières séances pas encore reçues de Garmin : on ne juge pas la semaine.
+    const complete = prev.sessions.every((s) => s.state !== "attente");
+    if (!reviewed && complete && planned > 0 && low) {
       adjustment = { reason: "volume", doneS: prev.doneS, plannedS: prev.plannedS, done, planned };
     }
   }
@@ -322,7 +325,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
     weeks,
     recovery: recoveryWeeks,
     done: all.filter((s) => s.state === "fait").length,
-    due: all.filter((s) => s.state !== "prevu").length,
+    due: all.filter((s) => s.state === "fait" || s.state === "manque").length,
     next: [...all, ...recoveryWeeks.flatMap((w) => w.sessions)].find((s) => s.state === "prevu") ?? null,
     days,
     longDay: long?.dayOfWeek ?? 7,

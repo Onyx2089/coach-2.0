@@ -59,7 +59,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et Stats : tout e
 **Plan** (`generate.ts`, `draft.ts`, `match.ts`, `pace.ts`)
 - **Les entraînements sont en durée** (`planned_sessions.target_duration_s`), seules les courses sont en distance (durée NULL). Les kilomètres affichés sont une **idée, jamais un objectif** : durée × allure habituelle (`usualPace` : médiane des 10 derniers footings, sans les fractionnés reconnus à leur nom), recalculés à la lecture. `target_distance_m` ne sert donc que pour les courses.
 - L'utilisateur choisit ses jours (2 à 5), celui de la sortie longue et la date de début. Le plan est construit à rebours depuis la course : 14 semaines max, +12 min 30 par sortie longue au plus (2 h 15 au maximum pour un semi), semaine allégée toutes les 4, fractionné après le premier tiers, affûtage.
-- L'état fait / manqué est **calculé à la lecture** (même jour, puis séance la plus proche de la semaine).
+- L'état fait / manqué est **calculé à la lecture** (même jour, puis séance la plus proche de la semaine). Sans course, elle reste « en attente » tant qu'aucune synchro n'a eu lieu après la fin de sa journée (`sessionState`), puis devient manquée.
 - Après une semaine trop peu courue, ou d'après les ressentis, un ajustement est proposé (`src/components/adjustment.tsx`, sur Plan et Dashboard). La réponse est gardée dans `planned_sessions.proposed_change`.
 
 **Courses** (`races.ts`)

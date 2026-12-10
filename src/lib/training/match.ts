@@ -47,6 +47,19 @@ export function matchWeek(sessions: MatchSession[], runs: MatchRun[]): Map<numbe
   return result;
 }
 
+/** `attente` : journée finie, mais Garmin pas encore synchronisé depuis. */
+export type SessionState = "fait" | "prevu" | "attente" | "manque";
+
+/**
+ * Une séance sans course n'est manquée que si une synchro a eu lieu après la fin de sa journée.
+ * `syncedOn` : jour de la dernière synchro, ou null s'il n'y en a jamais eu.
+ */
+export function sessionState(date: string, hasRun: boolean, today: string, syncedOn: string | null): SessionState {
+  if (hasRun) return "fait";
+  if (date >= today) return "prevu";
+  return syncedOn !== null && syncedOn <= date ? "attente" : "manque";
+}
+
 /** Date d'une séance à partir du lundi de départ du plan. */
 export function sessionDate(startDate: string, week: number, day: number): string {
   return addDays(startDate, (week - 1) * 7 + day - 1);
