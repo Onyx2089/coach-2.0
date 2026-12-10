@@ -81,7 +81,7 @@ Nom de l'appli : **Coach 2.0** (remplace « Foulée », nom des maquettes ; le c
 | `Carte.dc.html` | Carte des parcours (abandonné) | Tous les tracés superposés sur une carte sombre, parcours favoris cliquables. |
 | `Parametres.dc.html` | Config | Clé API Garmin (masquée, bouton Tester), jour/heure du rapport, canaux (mail, notification, Notion), style du rapport (coach concis / détaillé / chiffres seuls), objectif (course, date, temps visé). |
 
-Navigation (menu hamburger en haut à droite, identique partout, volet `popover` natif) : Dashboard · Plan · Courses · Zones · Rapports · Historique · Ressenti · Stats · Records · Config.
+Navigation (menu hamburger en haut à droite, identique partout, volet `popover` natif) : Dashboard · Plan · Courses · Zones · Nutrition · Rapports · Historique · Ressenti · Stats · Records · Config.
 
 ## 5. Charte graphique — cyberpunk néon
 
@@ -127,6 +127,8 @@ Navigation (menu hamburger en haut à droite, identique partout, volet `popover`
    **Zones (fait le 9 décembre 2026)** : `/zones`. Garmin ne donne pas les limites des zones (`/biometric-service/heartRateZones` et `/activity/{id}/hrTimeInZones` → 404) : `src/lib/training/zones.ts` les retrouve à partir des courbes FC et du temps par zone des 15 dernières séances (erreur < 2 %). Allure facile = moitié centrale des allures tenues en zone 2 ; allure soutenue = 88 % de VO2max (Daniels) d'après le meilleur effort des 90 derniers jours ; allure de course = temps visé, sinon estimation de Riegel. L'écran Plan affiche la cible de la séance choisie (`sessionTarget`). Rien n'est stocké.
 
    **Ressenti (fait le 10 décembre 2026)** : `/ressenti?seance=<id>` (par défaut la dernière séance). Échelles, conseils et signaux dans `src/lib/training/feeling.ts` (pur). Rappel sur le Dashboard si la dernière séance a moins de 5 jours et n’est pas notée ; résumé dans l’écran Séance. Sur 7 jours, une douleur, deux fois la même gêne, ou deux séances faciles ressenties dures déclenchent l’ajustement proposé, avant la règle de volume ; seuls les ressentis notés depuis la dernière réponse comptent. Pour rédiger un rapport hebdo, lire aussi `session_feedback`.
+
+   **Nutrition (fait le 10 décembre 2026)** : `/nutrition?course=<id>`. Trois blocs choisis par l'utilisateur : conseils pour la prochaine séance du plan, dernière sortie (`calories` et `waterEstimated` de la réponse Garmin, dans `activities.raw`), préparation des courses de `goals`. Règles fixes sans IA dans `src/lib/training/nutrition.ts` (pur), selon la durée estimée. Pas de journal de repas, pas de saisie, aucune contrainte alimentaire. Rien n'est stocké.
 
    **Records (fait le 10 décembre 2026)** : `/records?succes=debloques|en-cours`. Tout est calculé à la lecture depuis `activities` (`src/lib/training/records.ts`, pur) ; la table `achievements` n’est pas utilisée. Les temps sur 1, 5, 10 km, semi et marathon sont cherchés n’importe où dans la séance avec les courbes `streams` (interpolation, à une ou deux secondes près). Série = semaines d’affilée avec au moins une sortie. Pas de succès lié au plan : il disparaîtrait en refaisant le plan.
 

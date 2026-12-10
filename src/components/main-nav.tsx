@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/plan", label: "Plan" },
   { href: "/courses", label: "Courses" },
   { href: "/zones", label: "Zones" },
+  { href: "/nutrition", label: "Nutrition" },
   { href: "/rapports", label: "Rapports" },
   { href: "/historique", label: "Historique" },
   { href: "/ressenti", label: "Ressenti" },

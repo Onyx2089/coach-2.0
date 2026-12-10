@@ -5,7 +5,7 @@ import { activities, goals } from "@/db/schema";
 import { requireAuth } from "./auth";
 import { addDays, parisDay, parisMidnight } from "./dates";
 import { formatPace } from "./format";
-import { fitZoneLimits, paceBetween, predictTime, tempoPace, type Range, type RunStreams, type ZoneTimes } from "./training/zones";
+import { fitZoneLimits, paceBetween, predictTime, tempoPace, type Effort, type Range, type RunStreams, type ZoneTimes } from "./training/zones";
 
 export type EasyRun = { id: number; date: string; distanceM: number; easyPct: number; midPct: number; hardPct: number };
 
@@ -19,6 +19,8 @@ export type ZonesData = {
   share: number[] | null;
   easyPace: Range | null;
   tempo: Range | null;
+  /** Efforts soutenus récents, pour estimer un temps de course. */
+  efforts: Effort[];
   race: {
     name: string;
     distanceM: number;
@@ -103,6 +105,7 @@ export async function getZones(): Promise<ZonesData> {
     share: total > 0 ? perZone.map((s) => (s / total) * 100) : null,
     easyPace,
     tempo: tempoPace(efforts),
+    efforts: efforts.map(({ distanceM, durationS }) => ({ distanceM, durationS })),
     race: goal
       ? {
           name: goal.race,
