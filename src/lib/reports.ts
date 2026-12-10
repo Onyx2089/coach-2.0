@@ -1,8 +1,10 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
 import { db } from "@/db";
-import { weeklyReports } from "@/db/schema";
+import { activities, weeklyReports } from "@/db/schema";
 import { requireAuth } from "./auth";
+import { addDays, parisMidnight } from "./dates";
+import type { RunType } from "./run";
 
 /**
  * Format des données d'un rapport hebdo, stockées en JSON dans `weekly_reports`.
@@ -37,6 +39,18 @@ export type ReportListItem = {
   sessions: number;
 };
 
+/** Une séance de la semaine et son compte rendu (`activities.claude_note`). */
+export type ReportRun = {
+  id: number;
+  startedAt: Date;
+  type: RunType;
+  distanceM: number;
+  durationS: number;
+  avgPaceSPerKm: number | null;
+  avgHr: number | null;
+  note: string | null;
+};
+
 export type Report = {
   id: number;
   weekStart: string;
@@ -49,6 +63,7 @@ export type Report = {
   watchouts: string[];
   stats: ReportStats;
   nextWeekPlan: PlannedDay[];
+  runs: ReportRun[];
   sendStatus: "en_attente" | "envoye" | "echec";
 };
 
@@ -63,6 +78,29 @@ export async function listReports(): Promise<ReportListItem[]> {
     const s = (r.stats ?? {}) as Partial<ReportStats>;
     return { weekStart: r.weekStart, distanceM: s.distanceM ?? 0, sessions: s.sessions ?? 0 };
   });
+}
+
+/** Séances du lundi au dimanche (heure de Paris), dans l'ordre. */
+function weekRuns(weekStart: string): Promise<ReportRun[]> {
+  return db
+    .select({
+      id: activities.id,
+      startedAt: activities.startedAt,
+      type: activities.type,
+      distanceM: activities.distanceM,
+      durationS: activities.durationS,
+      avgPaceSPerKm: activities.avgPaceSPerKm,
+      avgHr: activities.avgHr,
+      note: activities.claudeNote,
+    })
+    .from(activities)
+    .where(
+      and(
+        gte(activities.startedAt, parisMidnight(weekStart)),
+        lt(activities.startedAt, parisMidnight(addDays(weekStart, 7))),
+      ),
+    )
+    .orderBy(asc(activities.startedAt));
 }
 
 /** Un rapport (semaine donnée par son lundi YYYY-MM-DD), ou le plus récent. */
@@ -85,6 +123,7 @@ export async function getReport(weekStart?: string): Promise<Report | null> {
     watchouts: r.watchouts ?? [],
     stats: (r.stats ?? {}) as ReportStats,
     nextWeekPlan: Array.isArray(r.nextWeekPlan) ? (r.nextWeekPlan as PlannedDay[]) : [],
+    runs: await weekRuns(r.weekStart),
     sendStatus: r.sendStatus,
   };
 }

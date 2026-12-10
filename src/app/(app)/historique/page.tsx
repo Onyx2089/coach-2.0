@@ -207,7 +207,7 @@ function Detail({ run }: { run: RunDetail }) {
       </div>
 
       {run.claudeNote && (
-        <p className="border-l-[3px] border-pink bg-pink/[0.07] px-3.5 py-3 leading-snug">
+        <p className="border-l-[3px] border-pink bg-pink/[0.07] px-3.5 py-3 leading-snug whitespace-pre-line">
           <strong className="tracking-[1px] text-pink">CLAUDE // </strong>
           {run.claudeNote}
         </p>

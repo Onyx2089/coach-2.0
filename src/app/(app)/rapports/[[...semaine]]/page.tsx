@@ -3,8 +3,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addDays, dayAsDate, isoWeek } from "@/lib/dates";
-import { formatKm } from "@/lib/format";
-import { getReport, listReports, type Report, type ReportListItem } from "@/lib/reports";
+import { formatDuration, formatKm, formatPace } from "@/lib/format";
+import { RUN_TYPES } from "@/lib/history";
+import { getReport, listReports, type Report, type ReportListItem, type ReportRun } from "@/lib/reports";
 
 export const metadata: Metadata = { title: "Rapports" };
 
@@ -19,6 +20,8 @@ const generatedFmt = new Intl.DateTimeFormat("fr-FR", {
   minute: "2-digit",
   timeZone: "Europe/Paris",
 });
+
+const runDay = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 const dotted = (ymd: string) => dayMonth.format(dayAsDate(ymd)).replace("/", ".");
 
@@ -199,6 +202,8 @@ function ReportView({ report }: { report: Report }) {
         </div>
       )}
 
+      {report.runs.length > 0 && <Runs runs={report.runs} />}
+
       {report.nextWeekPlan.length > 0 && (
         <section>
           <h3 className="mb-3 font-display text-[15px] tracking-[3px] text-cyan">
@@ -240,6 +245,45 @@ function ReportView({ report }: { report: Report }) {
         </span>
       </form>
     </article>
+  );
+}
+
+/** Compte rendu de chaque séance de la semaine. */
+function Runs({ runs }: { runs: ReportRun[] }) {
+  return (
+    <section>
+      <h3 className="mb-3 font-display text-[15px] tracking-[3px] text-cyan">SÉANCE PAR SÉANCE</h3>
+      <ol className="flex flex-col gap-3">
+        {runs.map((r) => {
+          const type = RUN_TYPES.find((t) => t.key === r.type);
+          return (
+            <li key={r.id} className="flex flex-col gap-2 border border-line border-l-[3px] px-[18px] py-3.5" style={{ borderLeftColor: type?.color }}>
+              <h4 className="text-lg leading-tight font-bold first-letter:uppercase">
+                {runDay.format(r.startedAt)}
+                <span style={{ color: type?.color }}> · {type?.label}</span>
+              </h4>
+              <p className="text-ink-soft">
+                {formatKm(r.distanceM)} en {formatDuration(r.durationS)}
+                {r.avgPaceSPerKm !== null && ` · ${formatPace(r.avgPaceSPerKm)} /km`}
+                {r.avgHr !== null && ` · ${r.avgHr} bpm`}
+              </p>
+              {r.note ? (
+                r.note.split(/\n\s*\n/).map((p, i) => (
+                  <p key={i} className="text-lg leading-normal">
+                    {p}
+                  </p>
+                ))
+              ) : (
+                <p className="text-ink-soft">Pas encore de compte rendu pour cette séance.</p>
+              )}
+              <Link href={`/seance/${r.id}`} className="inline-flex min-h-11 items-center self-start">
+                Voir la séance ›
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 

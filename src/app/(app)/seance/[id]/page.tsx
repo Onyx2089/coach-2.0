@@ -113,8 +113,7 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
             ))
           ) : (
             <p className="leading-normal text-ink-soft">
-              Pas encore d’analyse pour cette séance. Demande-la à Claude Code : elle s’affichera ici et dans
-              l’historique.
+              Pas encore d’analyse pour cette séance. Elle est écrite avec le rapport de la semaine.
             </p>
           )}
         </section>
