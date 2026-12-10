@@ -8,7 +8,7 @@ import type { RunType } from "./run";
 
 /**
  * Format des données d'un rapport hebdo, stockées en JSON dans `weekly_reports`.
- * La génération par Claude (étape 5) devra produire exactement ce format.
+ * Tout rapport, rédigé par Claude Code ou plus tard par l’API, doit suivre exactement ce format.
  */
 export type ReportStats = {
   distanceM: number;
