@@ -36,7 +36,7 @@ if (productionHost) {
 const nextConfig: NextConfig = {
   // L'ancien écran Stats fait maintenant partie de Progression.
   async redirects() {
-    return [{ source: "/stats", destination: "/progression#stats", permanent: false }];
+    return [{ source: "/stats", destination: "/progression?vue=regularite", permanent: false }];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
