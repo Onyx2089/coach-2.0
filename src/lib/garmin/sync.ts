@@ -1,7 +1,8 @@
 import "server-only";
 import { asc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { activities, settings } from "@/db/schema";
+import { activities, goals, settings } from "@/db/schema";
+import { parisDay } from "../dates";
 import { getActivityDetails, listActivities, type GarminActivitySummary } from "./client";
 import { parseDetails } from "./details";
 
@@ -12,13 +13,25 @@ export function isRun(a: GarminActivitySummary): boolean {
   return /running/.test(a.activityType?.typeKey ?? "");
 }
 
+/** Course de l'écran Courses (table `goals`). */
+export type KnownRace = { date: string; distanceM: number };
+
+/** Écart accepté entre la distance de la course et celle de la montre : parcours et GPS ne tombent jamais juste. */
+const RACE_DISTANCE_GAP = 0.15;
+
+/** Même jour à Paris et distance proche : l'échauffement du matin n'est pas pris pour la course. */
+const isRace = (a: GarminActivitySummary, race: KnownRace) =>
+  parisDay(parseGmt(a.startTimeGMT)).ymd === race.date &&
+  Math.abs((a.distance ?? 0) / race.distanceM - 1) <= RACE_DISTANCE_GAP;
+
 /**
  * Type d'entraînement deviné à partir du résumé Garmin.
- * Heuristique simple, à affiner (ou à corriger à la main plus tard).
+ * Heuristique simple, qui peut être corrigée à la main dans l'Historique.
+ * Une course est reconnue à son étiquette Garmin, ou à une course de l'écran Courses le même jour.
  */
-export function guessRunType(a: GarminActivitySummary): NonNullable<RunType> {
+export function guessRunType(a: GarminActivitySummary, races: KnownRace[]): NonNullable<RunType> {
   const name = (a.activityName ?? "").toLowerCase();
-  if (a.eventType?.typeKey === "race") return "course";
+  if (a.eventType?.typeKey === "race" || races.some((r) => isRace(a, r))) return "course";
   if (/fraction|interval|vma|seuil|30\/30|tempo|répét|repet|piste/.test(name) || a.activityType?.typeKey === "track_running") {
     return "fractionne";
   }
@@ -35,7 +48,7 @@ function parseGmt(s: string): Date {
 
 const int = (v: number | undefined) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
 
-export function toActivityRow(a: GarminActivitySummary): typeof activities.$inferInsert {
+export function toActivityRow(a: GarminActivitySummary, races: KnownRace[]): typeof activities.$inferInsert {
   const distanceM = a.distance ?? 0;
   const durationS = Math.round(a.movingDuration ?? a.duration ?? 0);
   const zones = [a.hrTimeInZone_1, a.hrTimeInZone_2, a.hrTimeInZone_3, a.hrTimeInZone_4, a.hrTimeInZone_5];
@@ -43,7 +56,7 @@ export function toActivityRow(a: GarminActivitySummary): typeof activities.$infe
   return {
     garminId: String(a.activityId),
     startedAt: parseGmt(a.startTimeGMT),
-    type: guessRunType(a),
+    type: guessRunType(a, races),
     name: a.activityName ?? null,
     distanceM,
     durationS: Math.round(a.duration ?? durationS),
@@ -118,7 +131,8 @@ export async function syncGarmin({ days = 14 }: { days?: number } = {}): Promise
   let upserted = 0;
   let added = 0;
   if (runs.length) {
-    const rows = runs.map(toActivityRow);
+    const races = await db.select({ date: goals.raceDate, distanceM: goals.distanceM }).from(goals);
+    const rows = runs.map((a) => toActivityRow(a, races));
     // On ne réécrit pas `type` ni `claude_note` : ils peuvent avoir été corrigés ou enrichis.
     const res = await db
       .insert(activities)

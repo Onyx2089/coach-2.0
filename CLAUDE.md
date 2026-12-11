@@ -127,7 +127,7 @@ Le schéma commenté est dans `src/db/schema.ts`. À savoir en plus :
 - Liste : `GET /activitylist-service/activities/search/activities?start&limit&startDate&endDate` (dates AAAA-MM-JJ). Champs : `activityId`, `startTimeGMT` (« AAAA-MM-JJ HH:MM:SS » UTC), `activityType.typeKey`, `distance` (m), `duration` / `movingDuration` (s), `averageSpeed` (m/s), `averageHR`, `maxHR`, `elevationGain` (m), `averageRunningCadenceInStepsPerMinute`, `hrTimeInZone_1..5` (s), `lapCount`.
 - Détail : `/activity-service/activity/{id}/details`. N'existent pas (404) : `/activity/{id}/splits`, `/activity/{id}/hrTimeInZones`, `/biometric-service/heartRateZones`.
 - Le service de jeton est parfois lent ou en 504 : le client réessaie (429 et 5xx).
-- Le type de séance est **deviné** (`guessRunType`) : nom de l'activité, `eventType` race, distance ≥ 12 km ou durée ≥ 75 min.
+- Le type de séance est **deviné** (`guessRunType`), une seule fois à l'arrivée : course si `eventType` race ou si une course de `goals` tombe le même jour à 15 % près de la distance, puis nom de l'activité, distance ≥ 12 km ou durée ≥ 75 min.
 
 ## 7. Accès et sécurité
 
