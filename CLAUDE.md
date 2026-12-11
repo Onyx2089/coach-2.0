@@ -29,7 +29,7 @@ Application web perso, un seul utilisateur : elle récupère les courses d'une m
 
 ## 3. Rédiger un rapport hebdo
 
-Utiliser le skill `/rapport` (`.claude/skills/rapport/`) : son script lit la semaine avec le code de l'appli, contrôle le brouillon et l'enregistre. À faire quand l'utilisateur le demande, pour une semaine du lundi au dimanche (Europe/Paris) :
+Utiliser le skill `/rapport-coach` (`.claude/skills/rapport-coach/`) : son script lit la semaine avec le code de l'appli, contrôle le brouillon et l'enregistre. À faire quand l'utilisateur le demande, pour une semaine du lundi au dimanche (Europe/Paris) :
 
 1. Lire les séances dans `activities`, les ressentis dans `session_feedback` et ce que le plan prévoyait.
 2. Écrire le rapport dans `weekly_reports` (upsert sur `week_start`), au format de `src/lib/reports.ts` (`stats`, `next_week_plan`), avec `model = 'claude-opus-5-5 (Claude Code, hors API)'`. Contenu : bilan, points forts, points à surveiller, programme de la semaine suivante.

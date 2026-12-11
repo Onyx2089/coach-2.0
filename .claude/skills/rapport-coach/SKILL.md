@@ -1,5 +1,5 @@
 ---
-name: rapport
+name: rapport-coach
 description: Rédige et publie le rapport hebdomadaire de course à pied de Coach 2.0 (bilan, points forts, points à surveiller, programme de la semaine suivante, compte rendu de chaque séance). À utiliser dès que l'utilisateur demande son rapport, son bilan ou le résumé de sa semaine de course, ou veut refaire un rapport existant, même sans dire « rapport hebdo ». Ne pas utiliser pour modifier l'écran Rapports ou son code.
 argument-hint: "[AAAA-MM-JJ : un jour de la semaine voulue]"
 ---
@@ -8,12 +8,12 @@ argument-hint: "[AAAA-MM-JJ : un jour de la semaine voulue]"
 
 Tu écris à une personne qui prépare son premier semi-marathon. Le rapport apparaît **tout de suite sur le site en ligne** : la base est la même en local et en production.
 
-Le script `.claude/skills/rapport/scripts/rapport.mjs` lit les données, calcule les chiffres et enregistre. Tu n'écris que les textes. Lance-le depuis la racine du dépôt (`git rev-parse --show-toplevel`).
+Le script `.claude/skills/rapport-coach/scripts/rapport.mjs` lit les données, calcule les chiffres et enregistre. Tu n'écris que les textes. Lance-le depuis la racine du dépôt (`git rev-parse --show-toplevel`).
 
 ## 1. Lire la semaine
 
 ```bash
-node .claude/skills/rapport/scripts/rapport.mjs lire [AAAA-MM-JJ]
+node .claude/skills/rapport-coach/scripts/rapport.mjs lire [AAAA-MM-JJ]
 ```
 
 Sans date : la semaine en cours si on est dimanche, sinon la dernière semaine terminée. Si l'utilisateur dit « cette semaine » un autre jour, passe la date du jour. N'importe quel jour de la semaine convient.
@@ -59,8 +59,8 @@ Lis les `alertes` avant d'écrire :
 ## 3. Vérifier puis publier
 
 ```bash
-node .claude/skills/rapport/scripts/rapport.mjs verifier <fichier.json>
-node .claude/skills/rapport/scripts/rapport.mjs publier <fichier.json>
+node .claude/skills/rapport-coach/scripts/rapport.mjs verifier <fichier.json>
+node .claude/skills/rapport-coach/scripts/rapport.mjs publier <fichier.json>
 ```
 
 `verifier` n'écrit rien et liste les erreurs : corrige-les. `publier` refait ces contrôles, puis enregistre le rapport et les comptes rendus ensemble. La demande de rapport vaut accord pour publier un **nouveau** rapport. Pour en remplacer un, ajoute `--remplacer`, seulement après l'accord de l'utilisateur.
