@@ -109,7 +109,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 - **Titres** : majuscules, lettres espacées, effet glitch (classe `glitch`), style `LEVEL_UP`, `HALL_OF_FAME`.
 - **Accessibilité** : cibles cliquables ≥ 44 px, vrais `<button>` / `<a>` / `<label>`.
 
-- **Logo** : `src/app/icon.svg` (C blanc glitch, « 2.0 » rose), aussi favicon. Les PNG (`src/app/apple-icon.png`, `public/icons/`) et `favicon.ico` en sont tirés : les refaire tous si le logo change.
+- **Logo** : deux versions du C blanc glitch. Avec la flèche rose pour l'onglet du navigateur (`src/app/icon.svg`, `favicon.ico`) ; avec « 2.0 » pour l'application installée (`public/icons/icon.svg`, d'où sont tirés les PNG de `public/icons/` et `src/app/apple-icon.png`).
 - **Écran d'accueil** : `src/app/manifest.ts` (Android) et `appleWebApp` dans `src/app/layout.tsx` (iPhone) ouvrent le site en plein écran, sans bouton Retour. Chaque écran doit donc garder un lien pour revenir.
 
 ## 6. Données
