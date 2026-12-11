@@ -3,19 +3,19 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FeelingSummary } from "@/components/feeling-summary";
+import { MobileDisclosure } from "@/components/mobile-disclosure";
 import { NeonMap } from "@/components/neon-map";
 import { RunCharts } from "@/components/run-charts";
 import { OwnerOnly } from "@/components/owner-only";
 import { HrZones, RunTypeForm } from "@/components/run-details";
-import { RefreshButton } from "@/components/refresh-button";
 import { Block, Loading, times, Txt } from "@/components/skeleton";
-import { getAnalysis } from "@/lib/analysis";
 import { getFeeling } from "@/lib/feeling";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { RUN_TYPES } from "@/lib/history";
 import { getRunPage, type RunPage } from "@/lib/run";
-import type { Tone } from "@/lib/training/analysis";
+import { getSessionReport } from "@/lib/session-report";
 import type { Feeling } from "@/lib/training/feeling";
+import type { Tone } from "@/lib/training/session-report";
 
 export const metadata: Metadata = { title: "Séance" };
 
@@ -80,8 +80,8 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
 
       <FeelingPanel runId={run.id} feeling={feeling} />
 
-      <Suspense fallback={<AnalysisSkeleton />}>
-        <AnalysisPanel runId={run.id} />
+      <Suspense fallback={<ReportSkeleton />}>
+        <ReportPanel runId={run.id} />
       </Suspense>
 
       <div className="flex flex-wrap gap-5">
@@ -135,68 +135,138 @@ const TONE: Record<Tone, string> = {
   alerte: "var(--color-pink)",
   info: "var(--color-cyan)",
 };
-const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Paris" });
+const SUB = "text-[13px] font-semibold tracking-[2px] uppercase";
 
-/** Analyse par des règles fixes (src/lib/training/analysis.ts), sans IA. */
-async function AnalysisPanel({ runId }: { runId: number }) {
-  const result = await getAnalysis(runId);
-  if (!result) return null;
-  const { analysis: a, at } = result;
+/** Compte rendu par des règles fixes (src/lib/training/session-report.ts), sans IA. */
+async function ReportPanel({ runId }: { runId: number }) {
+  const r = await getSessionReport(runId);
+  if (!r) return null;
   return (
     <section className="panel-plain p-[18px]">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        <h2 className="font-display text-[15px] tracking-[3px] text-cyan">ANALYSE // AUTO</h2>
-        <RefreshButton label="RÉGÉNÉRER" pendingLabel="CALCUL…" />
-      </div>
-      <p className="mt-2 text-xl font-bold" style={{ color: TONE[a.tone] }}>
-        {a.title}
+      <h2 className="font-display text-[15px] tracking-[3px] text-cyan">COMPTE RENDU</h2>
+      <p className="mt-2 text-xl font-bold" style={{ color: TONE[r.tone] }}>
+        {r.title}
       </p>
-      <p className="mt-1 text-lg leading-snug">{a.advice}</p>
-      {a.points.length > 0 && (
-        <dl className="mt-4 grid gap-x-6 gap-y-3 md:grid-cols-2">
-          {a.points.map((p) => (
-            <div key={p.label} className="border-l-[3px] pl-3" style={{ borderColor: TONE[p.tone] }}>
-              <dt className="text-[13px] font-semibold tracking-[2px] text-ink-soft uppercase">{p.label}</dt>
-              <dd className="leading-snug">{p.text}</dd>
-            </div>
-          ))}
-        </dl>
+      <p className="mt-1 max-w-[80ch] text-lg leading-snug">{r.summary}</p>
+
+      <div className="mt-4 grid gap-x-6 gap-y-4 md:grid-cols-2">
+        <Points title="Points forts" color="var(--color-green)" items={r.good} />
+        {r.improve.length > 0 && <Points title="À améliorer" color="var(--color-yellow)" items={r.improve} />}
+      </div>
+
+      <div className="mt-4 border border-cyan bg-cyan/[0.06] p-3.5">
+        <h3 className={`${SUB} text-cyan`}>Prochaine séance</h3>
+        <p className="mt-1 text-lg leading-snug">{r.advice}</p>
+        {r.targets.length > 0 && (
+          <dl className="mt-2 flex flex-wrap gap-x-8 gap-y-2">
+            {r.targets.map((t) => (
+              <div key={t.label}>
+                <dt className="text-sm text-ink-soft">{t.label}</dt>
+                <dd className="font-bold first-letter:uppercase">{t.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+
+      {r.details.length > 0 && (
+        <MobileDisclosure openLabel="VOIR LE DÉTAIL" closeLabel="MASQUER LE DÉTAIL">
+          {r.phases.length > 0 && (
+            <dl className="mt-4 grid grid-cols-3 gap-2">
+              {r.phases.map((p) => (
+                <div key={p.label} className="border border-line bg-panel/80 p-2.5">
+                  <dt className="text-[13px] tracking-[1px] text-ink-soft uppercase">{p.label}</dt>
+                  <dd className="font-display text-lg font-extrabold">{formatPace(p.paceSPerKm)}</dd>
+                  <dd className="text-sm leading-tight text-ink-soft">
+                    {p.hr !== null && `${p.hr} bpm, `}+{p.climbM} m
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <dl className="mt-4 grid gap-x-6 gap-y-4 md:grid-cols-2">
+            {r.details.map((p) => (
+              <div key={p.label} className="border-l-[3px] pl-3" style={{ borderColor: TONE[p.tone] }}>
+                <dt className={`${SUB} text-ink-soft`}>{p.label}</dt>
+                {p.lines.map((line) => (
+                  <dd key={line} className="mt-1 leading-snug">
+                    {line}
+                  </dd>
+                ))}
+              </div>
+            ))}
+          </dl>
+        </MobileDisclosure>
       )}
       <p className="mt-4 text-xs text-ink-soft">
-        Calculée à <span role="status">{timeFmt.format(at)}</span> par des règles fixes, sans IA, avec ton plan, tes zones et
-        ton ressenti du moment.
+        Calculé par des règles fixes, sans IA, à partir de ta montre, de ton plan et de ton ressenti.
       </p>
     </section>
   );
 }
 
-function AnalysisSkeleton() {
+function Points({ title, color, items }: { title: string; color: string; items: string[] }) {
+  return (
+    <div>
+      <h3 className={SUB} style={{ color }}>
+        {title}
+      </h3>
+      <ul className="mt-1 flex flex-col gap-1.5">
+        {items.map((text) => (
+          <li key={text} className="border-l-[3px] pl-3 leading-snug" style={{ borderColor: color }}>
+            {text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ReportSkeleton() {
   return (
     <section className="panel-plain p-[18px]" aria-busy="true">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        <h2 className="font-display text-[15px] tracking-[3px] text-cyan">ANALYSE // AUTO</h2>
-        <Block className="h-11 w-[130px]" />
-      </div>
+      <h2 className="font-display text-[15px] tracking-[3px] text-cyan">COMPTE RENDU</h2>
       <p className="mt-2 text-xl font-bold">
         <Txt n={16} />
       </p>
-      <p className="mt-1 text-lg leading-snug">
-        <Txt n={80} />
+      <p className="mt-1 max-w-[80ch] text-lg leading-snug">
+        <Txt n={300} />
       </p>
-      <div className="mt-4 grid gap-x-6 gap-y-3 md:grid-cols-2">
-        {times(4, (i) => (
-          <div key={i} className="border-l-[3px] border-line pl-3">
-            <p className="text-[13px] tracking-[2px]">
-              <Txt n={10} />
-            </p>
-            <p className="leading-snug">
-              <Txt n={120} />
+      <div className="mt-4 grid gap-x-6 gap-y-4 md:grid-cols-2">
+        {["Points forts", "À améliorer"].map((title) => (
+          <div key={title}>
+            <h3 className={`${SUB} text-ink-soft`}>{title}</h3>
+            <p className="mt-1 border-l-[3px] border-line pl-3 leading-snug">
+              <Txt n={130} />
             </p>
           </div>
         ))}
       </div>
+      <div className="mt-4 border border-line p-3.5">
+        <h3 className={`${SUB} text-cyan`}>Prochaine séance</h3>
+        <p className="mt-1 text-lg leading-snug">
+          <Txt n={90} />
+        </p>
+        <Block className="mt-2 h-12" />
+      </div>
+      <Block className="mt-4 h-11 md:hidden" />
+      <div className="max-md:hidden">
+        <Block className="mt-4 h-[90px]" />
+        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
+          {times(6, (i) => (
+            <div key={i} className="border-l-[3px] border-line pl-3">
+              <p className="text-[13px] tracking-[2px]">
+                <Txt n={10} />
+              </p>
+              <p className="mt-1 leading-snug">
+                <Txt n={220} />
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
       <p className="mt-4 text-xs">
-        <Txt n={110} />
+        <Txt n={90} />
       </p>
     </section>
   );
@@ -370,7 +440,7 @@ function SessionSkeleton() {
           <Txt n={18} />
         </p>
       </section>
-      <AnalysisSkeleton />
+      <ReportSkeleton />
       <div className="flex flex-wrap gap-5">
         <section className="min-w-0 flex-[1_1_420px] border border-cyan bg-[#070618] p-[18px]">
           <h2 className={`mb-2.5 ${title} text-cyan`}>TRACÉ GPS</h2>

@@ -50,7 +50,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et Stats : tout e
 | `/nutrition?course=<id>` | Prochaine séance, dernière sortie, préparation des courses |
 | `/rapports/AAAA-MM-JJ` | Rapport d'une semaine (daté du lundi). Régénérer, Envoyer par mail et la question à Claude sont désactivés |
 | `/historique?type=…&seance=…` | Séances filtrables, correction du type |
-| `/seance/<id>` | Carte, courbes, splits, zones FC, analyse automatique, compte rendu, ressenti |
+| `/seance/<id>` | Carte, courbes, splits, zones FC, compte rendu automatique, compte rendu de Claude, ressenti |
 | `/ressenti?seance=<id>` | Noter une séance (par défaut la dernière) |
 | `/stats?periode=3m\|6m\|1a` | Jours de course, forme / fatigue, allure en endurance, totaux |
 | `/progression` | Route vers la course, temps estimés, mois comparés, VO2max |
@@ -78,9 +78,9 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et Stats : tout e
 - Effort 1 à 5, douleur 0 à 2. Rappel si la dernière séance a moins de 5 jours et n'est pas notée.
 - Sur 7 jours, une douleur, deux fois la même gêne ou deux séances faciles ressenties dures déclenchent l'ajustement, avant la règle de volume. Seuls les ressentis notés depuis la dernière réponse comptent.
 
-**Analyse automatique** (`analysis.ts`, écran Séance)
-- Règles fixes, sans IA, calculées à la lecture : prévu, intensité, régularité, endurance, comparaison aux footings précédents, ressenti, puis **un seul** conseil. « Régénérer » recharge la page (`RefreshButton`), n'écrit rien et sert aussi aux invités. Distincte du compte rendu de Claude (`claude_note`).
-- Séance facile à plus de 30 % en zones 4 et 5 : simple remarque si la fréquence moyenne dépasse de 5 bpm au plus le début de la zone 4, alerte au-delà (`easyWarning`, aussi sur l'écran Plan).
+**Compte rendu automatique** (`training/session-report.ts`, écran Séance)
+- Règles fixes, sans IA, calculées à la lecture, rien n'est enregistré : résumé, points forts, points à améliorer (3 au plus), **un seul** conseil et les repères de la prochaine séance (du plan pour la dernière course), puis le détail (prévu, cœur, déroulé, foulée, effet Garmin, comparaison, contexte, ressenti), replié sur téléphone. Une partie sans donnée n'apparaît pas. Distinct du compte rendu de Claude (`claude_note`), affiché seulement s'il existe.
+- Séance facile à plus de 30 % en zones 4 et 5 : simple remarque si la fréquence moyenne dépasse de 5 bpm au plus le début de la zone 4, alerte au-delà (`easyWarning` dans `training/analysis.ts`, aussi sur l'écran Plan).
 
 **Nutrition** (`nutrition.ts`)
 - Conseils selon la durée estimée. Dépense et eau viennent de `calories` et `waterEstimated` (`activities.raw`). Pas de journal de repas, aucune contrainte alimentaire.
