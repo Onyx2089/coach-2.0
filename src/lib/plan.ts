@@ -55,8 +55,7 @@ export type PlanView = {
   /** Semaines de récupération après la course principale, calculées (rien n'est enregistré). */
   recovery: PlanWeek[];
   done: number;
-  /** Séances dont la date est passée, ou déjà faites. */
-  due: number;
+  missed: number;
   next: PlanSession | null;
   /** Première séance prévue à la création du plan (celles d'avant viennent du plan précédent). */
   firstDay: string | null;
@@ -332,7 +331,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
     weeks,
     recovery: recoveryWeeks,
     done: all.filter((s) => s.state === "fait").length,
-    due: all.filter((s) => s.state === "fait" || s.state === "manque").length,
+    missed: all.filter((s) => s.state === "manque").length,
     next: [...all, ...recoveryWeeks.flatMap((w) => w.sessions)].find((s) => s.state === "prevu") ?? null,
     firstDay: all.find((s) => s.date >= createdOn)?.date ?? null,
     days,

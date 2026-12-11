@@ -565,6 +565,8 @@ function Progress({ plan }: { plan: PlanView }) {
   const last = plan.weeks[total - 1];
   const finished = plan.currentWeek === null && plan.today > last.start;
   const n = finished ? total : (plan.currentWeek ?? 0);
+  const week = plan.weeks.find((w) => w.number === plan.currentWeek);
+  const doneText = (count: number) => `${count} séance${count > 1 ? "s" : ""} faite${count > 1 ? "s" : ""}`;
   return (
     <section className="panel-plain p-[18px]">
       <h2 className="text-[13px] tracking-[2px] text-ink-soft">PROGRESSION</h2>
@@ -584,9 +586,13 @@ function Progress({ plan }: { plan: PlanView }) {
       <p className="mt-2.5 text-[15px] text-ink-soft">
         {n === 0
           ? `Première séance le ${longDate.format(dayAsDate(plan.next?.date ?? plan.startDate))}. D’ici là, quelques footings faciles suffisent.`
-          : plan.due === 0
-            ? "Aucune séance passée pour l’instant."
-            : `${plan.done} séance${plan.done > 1 ? "s" : ""} faite${plan.done > 1 ? "s" : ""} sur ${plan.due}`}
+          : week && `Cette semaine : ${doneText(week.sessions.filter((s) => s.state === "fait").length)} sur ${week.sessions.length}.`}
+        {n > 1 && (
+          <span className="block">
+            Depuis le début : {doneText(plan.done)}
+            {plan.missed > 0 && `, ${plan.missed} manquée${plan.missed > 1 ? "s" : ""}`}.
+          </span>
+        )}
       </p>
     </section>
   );
@@ -710,7 +716,7 @@ function PlanSkeleton() {
             </p>
             <Block className="mt-2 h-2.5" />
             <p className="mt-2.5 text-[15px]">
-              <Txt n={24} />
+              <Txt n={40} />
             </p>
           </section>
         </div>
