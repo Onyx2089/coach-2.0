@@ -122,3 +122,94 @@
   font-family: var(--font-display);
   letter-spacing: 2px;
 }
+
+/* Animation de lancement (components/splash.tsx) : 1,5 s, puis elle laisse la place à la page. */
+.splash {
+  display: none;
+}
+@media (display-mode: standalone) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  html:not([data-launched]) .splash {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background-image: inherit;
+    background-size: inherit;
+    background-color: var(--color-night);
+    animation: splash-out 0.3s ease-in 1.2s forwards;
+  }
+}
+.splash svg {
+  width: min(52vw, 40vh, 240px);
+  overflow: visible;
+}
+/* Le C se dessine d'un trait, puis ses ombres cyan et rose s'écartent par à-coups. */
+.splash-c {
+  stroke-dasharray: 1;
+  animation: splash-draw 0.55s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.splash-cyan,
+.splash-pink {
+  animation:
+    splash-draw 0.55s cubic-bezier(0.6, 0, 0.2, 1) both,
+    splash-glitch 0.4s steps(1) 0.5s both;
+}
+.splash-cyan {
+  --shift: -15px;
+}
+.splash-pink {
+  --shift: 15px;
+}
+.splash-version {
+  animation: splash-version 0.3s steps(1) 0.65s both;
+}
+@keyframes splash-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes splash-glitch {
+  0% {
+    transform: none;
+  }
+  20% {
+    transform: translate(calc(var(--shift) * 2.4), 6px);
+  }
+  45% {
+    transform: translate(calc(var(--shift) * -1), -5px);
+  }
+  70% {
+    transform: translate(calc(var(--shift) * 1.6), 0);
+  }
+  100% {
+    transform: translate(var(--shift), 0);
+  }
+}
+@keyframes splash-version {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+    transform: translateX(-14px);
+  }
+  50% {
+    opacity: 0.2;
+    transform: translateX(10px);
+  }
+  75%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

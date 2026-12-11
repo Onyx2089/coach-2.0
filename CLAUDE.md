@@ -117,6 +117,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 
 - **Logo** : deux versions du C blanc glitch. Avec la flèche rose pour l'onglet du navigateur (`src/app/icon.svg`, `favicon.ico`) ; avec « 2.0 » pour l'application installée (`public/icons/icon.svg`, d'où sont tirés les PNG de `public/icons/` et `src/app/apple-icon.png`).
 - **Écran d'accueil** : `src/app/manifest.ts` (Android) et `appleWebApp` dans `src/app/layout.tsx` (iPhone) ouvrent le site en plein écran, sans bouton Retour. Chaque écran doit donc garder un lien pour revenir.
+- **Animation de lancement** (`src/components/splash.tsx`, styles `.splash` dans `globals.css`) : 1,5 s, une fois par ouverture, seulement dans l'application installée sur un écran tactile. Logo recopié de `public/icons/icon.svg` : changer l'un = changer l'autre.
 
 ## 6. Données
 
