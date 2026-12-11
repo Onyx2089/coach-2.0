@@ -64,10 +64,10 @@ export function ProgressTabs({ initial, figures, periods, panels }: Props) {
               tabIndex={on ? 0 : -1}
               onClick={(e) => onClick(e, key)}
               style={{ ["--tab" as string]: color }}
-              className={`flex min-w-0 flex-col gap-1.5 border border-t-[3px] p-2.5 no-underline sm:p-4 ${
+              className={`flex min-w-0 flex-col gap-1.5 border p-2.5 no-underline sm:p-4 ${
                 on
                   ? "border-(--tab) bg-[color-mix(in_srgb,var(--tab)_14%,var(--color-panel))] shadow-[0_0_18px_color-mix(in_srgb,var(--tab)_33%,transparent)]"
-                  : "border-line bg-panel/80 hover:border-(--tab)"
+                  : "border-[color-mix(in_srgb,var(--tab)_50%,transparent)] bg-panel/80 hover:border-(--tab)"
               }`}
             >
               <span className={`text-[13px] font-bold uppercase sm:text-sm sm:tracking-[2px] ${on ? "text-(--tab)" : "text-ink-soft"}`}>{label}</span>

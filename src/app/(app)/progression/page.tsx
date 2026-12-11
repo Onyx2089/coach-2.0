@@ -57,7 +57,7 @@ function ProgressSkeleton() {
     <Loading label="Chargement de la progression">
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {VIEWS.map((v) => (
-          <div key={v.key} className="flex min-w-0 flex-col gap-1.5 border border-t-[3px] border-line bg-panel/80 p-2.5 sm:p-4">
+          <div key={v.key} className="flex min-w-0 flex-col gap-1.5 border border-line bg-panel/80 p-2.5 sm:p-4">
             <span className="text-[13px] font-bold text-ink-soft uppercase sm:text-sm sm:tracking-[2px]">{v.label}</span>
             <span className="font-display text-[22px] leading-none font-extrabold sm:text-[34px]">
               <Txt n={3} />
