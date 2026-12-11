@@ -94,8 +94,8 @@ export function paceHint(targetTimeS: number | null, distanceM: number): string 
   return targetTimeS ? ` Allure visée : ${formatPace(targetTimeS / (distanceM / 1000))} /km.` : "";
 }
 
-/** Les deux dernières, à l'allure de la course, ne servent que si un temps est visé. */
-const QUALITY = [
+/** Séances rythmées, de la plus facile à la plus dure. Les deux dernières, à l'allure de la course, ne servent que si un temps est visé. */
+export const QUALITY = [
   { durationS: 45 * MIN, text: "15 min faciles, 3 × 5 min à allure soutenue (2 min de trot entre chaque), puis retour au calme." },
   { durationS: 50 * MIN, text: "15 min faciles, 4 × 5 min à allure soutenue (2 min de trot entre chaque), puis retour au calme." },
   { durationS: 55 * MIN, text: "15 min faciles, 3 × 8 min à allure soutenue (2 min 30 de trot entre chaque), puis retour au calme." },
@@ -103,11 +103,23 @@ const QUALITY = [
   { durationS: 60 * MIN, text: "15 min faciles, 2 × 15 min à l’allure de la course (3 min de trot entre les deux), puis retour au calme." },
 ];
 
-const EASY = "Zone 2, allure où tu peux parler. Si ta fréquence monte, ralentis ou marche un peu.";
-const LONG = "Tout en zone 2, départ très tranquille. Seule la durée compte, pas l’allure.";
+export const EASY = "Zone 2, allure où tu peux parler. Si ta fréquence monte, ralentis ou marche un peu.";
+export const LONG = "Tout en zone 2, départ très tranquille. Seule la durée compte, pas l’allure.";
+
+export const LIGHT = "Semaine allégée : c’est là que le corps assimile.";
+
+/** Durée d'un footing : plus il y a de séances, plus chacune est courte par rapport à la sortie longue. */
+export function easyDuration(longS: number, others: number): number {
+  const ratio = { 1: 0.6, 2: 0.5, 3: 0.42, 4: 0.36 }[others] ?? 0.5;
+  return round5min(clamp(longS * ratio, 30 * MIN, 70 * MIN));
+}
 
 /** Écart en jours entre deux jours de la semaine, en tenant compte du passage au lundi. */
 const gap = (a: number, b: number) => Math.min((a - b + 7) % 7, (b - a + 7) % 7);
+
+/** Jour le plus loin possible de la sortie longue, pour la séance rythmée. */
+export const farthestDay = (others: number[], longDay: number) =>
+  others.reduce((best, d) => (gap(d, longDay) > gap(best, longDay) ? d : best));
 
 export function generatePlan(input: PlanInput): GeneratedSession[] {
   const { weeks, raceDay, raceDistanceM, targetTimeS, longDay } = input;
@@ -115,11 +127,7 @@ export function generatePlan(input: PlanInput): GeneratedSession[] {
   const longs = longRuns(input);
   const build = buildWeeks(weeks, raceDistanceM);
   const base = Math.ceil(weeks / 3);
-  // Plus il y a de séances, plus chacune est courte par rapport à la sortie longue.
-  const ratio = { 1: 0.6, 2: 0.5, 3: 0.42, 4: 0.36 }[others.length] ?? 0.5;
-  // La séance rythmée se place le plus loin possible de la sortie longue.
-  const qualityDay =
-    others.length >= 2 ? others.reduce((best, d) => (gap(d, longDay) > gap(best, longDay) ? d : best)) : null;
+  const qualityDay = others.length >= 2 ? farthestDay(others, longDay) : null;
   const hint = paceHint(targetTimeS, raceDistanceM);
   const qualities = targetTimeS ? QUALITY : QUALITY.slice(0, 3);
 
@@ -127,7 +135,7 @@ export function generatePlan(input: PlanInput): GeneratedSession[] {
   let q = 0;
   longs.forEach(({ durationS, light }, i) => {
     const week = i + 1;
-    const easyS = round5min(clamp(durationS * ratio, 30 * MIN, 70 * MIN));
+    const easyS = easyDuration(durationS, others.length);
     const quality = week > base && !light && week <= build;
     for (const day of others) {
       if (quality && day === qualityDay) {
@@ -145,7 +153,7 @@ export function generatePlan(input: PlanInput): GeneratedSession[] {
       type: "sortie_longue",
       durationS,
       distanceM: null,
-      description: light ? `${LONG} Semaine allégée : c’est là que le corps assimile.` : LONG,
+      description: light ? `${LONG} ${LIGHT}` : LONG,
     });
   });
 
@@ -175,16 +183,16 @@ export function generatePlan(input: PlanInput): GeneratedSession[] {
 
 /**
  * Récupération après la course principale, en semaines pleines à partir du lundi suivant
- * (`week` 1 = première semaine de récupération). Une semaine sans séance = repos.
+ * (`week` 1 = première semaine de récupération) : 2 semaines, 4 après un marathon. Sans séance = repos.
  */
 export function recoveryPlan(raceDistanceM: number, days: number[]): { weeks: number; sessions: GeneratedSession[] } {
   const sorted = [...days].sort((a, b) => a - b);
   // Séances par semaine : "repos", "reprise" (deux footings courts) ou "facile" (jours habituels).
   const shape =
     raceDistanceM <= 12000
-      ? (["reprise"] as const)
+      ? (["reprise", "facile"] as const)
       : raceDistanceM <= 21200
-        ? (["repos", "reprise", "facile"] as const)
+        ? (["repos", "reprise"] as const)
         : (["repos", "repos", "reprise", "facile"] as const);
   const sessions = shape.flatMap((kind, i): GeneratedSession[] => {
     if (kind === "repos") return [];

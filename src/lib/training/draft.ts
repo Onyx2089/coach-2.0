@@ -21,7 +21,7 @@ export type PlanDraft = {
 export function draftPlan(raceDate: string, from: string, days: number[]): PlanDraft | null {
   if (days.length === 0) return null;
   const raceMonday = mondayOf(raceDate);
-  const ideal = addDays(raceMonday, -7 * (MAX_WEEKS - 1));
+  const ideal = idealStart(raceDate);
   let first = from > ideal ? from : ideal;
   while (!days.includes(weekday(first))) first = addDays(first, 1);
   const startDate = mondayOf(first);
@@ -37,6 +37,9 @@ export function weeksToCurrent(startDate: string, monday: string): 0 | 1 | null 
   if (startDate === monday) return 0;
   return startDate === addDays(monday, 7) ? 1 : null;
 }
+
+/** Lundi où un plan complet commence, au plus tôt, pour cette course. */
+export const idealStart = (raceDate: string) => addDays(mondayOf(raceDate), -7 * (MAX_WEEKS - 1));
 
 /** Dernier jour où commencer un plan pour cette course. */
 export const latestStart = (raceDate: string) => addDays(mondayOf(raceDate), -7 * (MIN_WEEKS - 1) + 6);

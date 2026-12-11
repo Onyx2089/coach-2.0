@@ -3,7 +3,8 @@ import { asc, desc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { activities, goals, settings, trainingPlans, weeklyReports } from "@/db/schema";
 import { requireViewer } from "./auth";
-import { addDays, dayAsDate, isoWeek, parisMidnight, weekStartOf } from "./dates";
+import { addDays, dayAsDate, isoWeek, parisDay, parisMidnight, weekStartOf } from "./dates";
+import { aimOf } from "./training/cycle";
 
 export type RunType = (typeof activities.$inferSelect)["type"];
 
@@ -37,6 +38,8 @@ export type DashboardData = {
     currentWeek: number | null;
     totalWeeks: number | null;
   } | null;
+  /** Plan de progression en cours, sans course principale à venir. */
+  cycle: { name: string; currentWeek: number; totalWeeks: number } | null;
   runs: DashboardRun[];
   /** Dernière séance courue, si elle date de moins de 8 semaines. */
   lastRun: DashboardRun | null;
@@ -85,10 +88,10 @@ export async function getDashboard(at?: Date): Promise<DashboardData> {
       .orderBy(desc(goals.raceDate))
       .limit(1),
     db
-      .select({ startDate: trainingPlans.startDate, weeks: trainingPlans.weeks })
+      .select({ name: trainingPlans.name, startDate: trainingPlans.startDate, weeks: trainingPlans.weeks })
       .from(trainingPlans)
       .where(eq(trainingPlans.active, true))
-      .orderBy(desc(trainingPlans.startDate))
+      .orderBy(desc(trainingPlans.id))
       .limit(1),
   ]);
 
@@ -116,6 +119,8 @@ export async function getDashboard(at?: Date): Promise<DashboardData> {
 
   const r = lastReport[0];
   const g = goal[0];
+  const aim = p ? aimOf(p.name) : null;
+  const upcoming = g && g.raceDate >= parisDay(now).ymd;
 
   return {
     week: { number: isoWeek(weekStart), start: dayAsDate(weekStart), end: dayAsDate(addDays(weekStart, 6)) },
@@ -129,8 +134,9 @@ export async function getDashboard(at?: Date): Promise<DashboardData> {
       ? { weekStart: r.weekStart, summary: r.summary, strengths: r.strengths ?? [], watchouts: r.watchouts ?? [] }
       : null,
     goal: g
-      ? { race: g.race, raceDate: g.raceDate, targetTimeS: g.targetTimeS, currentWeek: currentPlanWeek, totalWeeks: p?.weeks ?? null }
+      ? { race: g.race, raceDate: g.raceDate, targetTimeS: g.targetTimeS, currentWeek: aim ? null : currentPlanWeek, totalWeeks: p?.weeks ?? null }
       : null,
+    cycle: aim && currentPlanWeek && !upcoming ? { name: p.name, currentWeek: currentPlanWeek, totalWeeks: p.weeks } : null,
     runs: rows.filter((x) => weekStartOf(x.startedAt) === weekStart),
     lastRun: rows.at(-1) ?? null,
   };

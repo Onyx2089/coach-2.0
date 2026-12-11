@@ -71,7 +71,7 @@ export async function getProgressPage(): Promise<ProgressPage> {
     today,
     goal: goal && { name: goal.race, date: goal.raceDate, distanceM: goal.distanceM },
     longest,
-    road: plan ? roadToRace(plan.weeks, runs, goal?.race ?? "Course") : [],
+    road: plan && !plan.aim ? roadToRace(plan.weeks, runs, goal?.race ?? "Course") : [],
     estimates: currentEstimates(recent.filter((r) => isSustained(r, maxHr))),
     trend: estimateHistory(runs, maxHr, TREND_M),
     months: compareMonths(runs, today),

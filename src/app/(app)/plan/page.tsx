@@ -6,10 +6,11 @@ import { OwnerOnly } from "@/components/owner-only";
 import { Block, Loading, times, Txt } from "@/components/skeleton";
 import { addDays, dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
-import { getPlanPage, type PlanGoal, type PlanPage as PlanData, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
+import { getPlanPage, getTests, type PlanPage as PlanData, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
 import { sessionDay, sessionName, sessionSize } from "@/lib/training/labels";
 import { getZones, sessionTarget } from "@/lib/zones";
 import { easyWarning } from "@/lib/training/analysis";
+import { cycleName, isTest } from "@/lib/training/cycle";
 import { PlanForm } from "./plan-form";
 
 export const metadata: Metadata = { title: "Plan" };
@@ -61,7 +62,10 @@ export default function PlanPage({ searchParams }: PageProps<"/plan">) {
 
 async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { goal, plan, nextRace, goalChanged, start } = await getPlanPage();
+  const data = await getPlanPage();
+  const { goal, plan, nextRace, goalChanged, kind, over, start } = data;
+  // Plan construit pour une course supprimée depuis.
+  const orphan = plan !== null && !plan.aim && !over && kind === "progression" && (plan.mainRace?.date ?? "") >= plan.today;
   const wanted = Number(typeof sp.s === "string" ? sp.s : NaN);
   const wantedSession = plan && allWeeks(plan).flatMap((w) => w.sessions).find((s) => s.id === wanted);
   const selected = wantedSession ?? plan?.next ?? null;
@@ -70,7 +74,10 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          {goal && (
+          {plan?.aim && (
+            <p className="text-sm font-semibold tracking-[3px] text-cyan uppercase">{cycleName(plan.aim)}</p>
+          )}
+          {goal && (!plan?.aim || goal.raceDate >= plan.today) && (
             <p className="text-sm font-semibold tracking-[3px] text-cyan uppercase">
               Objectif : {goal.race} · {longDate.format(dayAsDate(goal.raceDate))}
               {goal.targetTimeS ? ` · ${formatDuration(goal.targetTimeS)}` : ""}
@@ -84,22 +91,28 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
         {plan && <Legend />}
       </div>
 
-      {!goal ? (
+      {!plan ? (
         <OwnerOnly fallback={<NoPlan />}>
-          <NoGoal />
-        </OwnerOnly>
-      ) : !plan ? (
-        <OwnerOnly fallback={<NoPlan />}>
-          <Create goal={goal} start={start} />
+          <Create data={data} over={false} />
         </OwnerOnly>
       ) : (
         <>
-          {goalChanged && (
+          {!over && (goalChanged || orphan) && (
             <OwnerOnly>
               <p role="status" className="border-l-[3px] border-yellow bg-yellow/[0.07] px-4 py-3">
-                Ta course principale a changé depuis la création du plan. Refais le plan plus bas pour l’aligner sur
-                elle.
+                {orphan
+                  ? "La course de ce plan n’est plus ta course principale. Tu peux le remplacer plus bas par un plan de progression."
+                  : plan.aim
+                    ? start
+                      ? `${goal!.race} est ta course principale : passe à un plan de course plus bas.`
+                      : `${goal!.race} est trop proche pour un plan de course : garde ton plan de progression.`
+                    : "Ta course principale a changé depuis la création du plan. Refais le plan plus bas pour l’aligner sur elle."}
               </p>
+            </OwnerOnly>
+          )}
+          {over && (
+            <OwnerOnly>
+              <Create data={data} over />
             </OwnerOnly>
           )}
           <div className="flex flex-wrap items-start gap-5">
@@ -111,23 +124,44 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
               {selected && <SessionDetail session={selected} isNext={selected.id === plan.next?.id} today={plan.today} />}
               {plan.adjustment && (
                 <OwnerOnly>
-                  <Adjustment {...plan.adjustment} />
+                  <Adjustment {...plan.adjustment} cycle={plan.aim !== null} />
                 </OwnerOnly>
               )}
               <Progress plan={plan} />
+              {plan.aim && (
+                <Suspense fallback={null}>
+                  <Tests plan={plan} />
+                </Suspense>
+              )}
             </aside>
           </div>
-          {start && (
+          {!over && data.afterRecovery && (
+            <OwnerOnly>
+              <p className="panel-plain px-[22px] py-4">
+                Après ta récupération, tu pourras créer un plan de progression, à partir du{" "}
+                {longDate.format(dayAsDate(data.afterRecovery))}. Il sera proposé ici la semaine d’avant.
+              </p>
+            </OwnerOnly>
+          )}
+          {start && !over && !data.afterRecovery && (
             <OwnerOnly>
               <details className="panel-plain px-[22px] py-3">
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold tracking-[2px] text-ink-soft hover:text-ink">
-                  CHANGER MES JOURS OU REFAIRE LE PLAN
+                  {goalChanged && plan.aim ? "PASSER AU PLAN DE COURSE" : `CHANGER MES JOURS${kind === "progression" ? ", MON BUT" : ""} OU REFAIRE LE PLAN`}
                 </summary>
                 <p className="mt-2 mb-4 text-ink-soft">
                   Un nouveau plan remplace celui-ci et repart de ta forme actuelle. Les séances déjà passées cette
                   semaine sont gardées, et tes courses Garmin restent intactes.
                 </p>
-                <PlanForm days={plan.days} longDay={plan.longDay} raceDate={goal.raceDate} start={start} replaces outdated={goalChanged} />
+                <PlanForm
+                  days={plan.days}
+                  longDay={plan.longDay}
+                  raceDate={kind === "course" ? goal!.raceDate : null}
+                  aim={plan.aim ?? "endurance"}
+                  start={start}
+                  replaces
+                  outdated={goalChanged || orphan}
+                />
               </details>
             </OwnerOnly>
           )}
@@ -186,45 +220,98 @@ function NoPlan() {
   return <p className="panel-plain p-6">Pas encore de plan d’entraînement.</p>;
 }
 
-function NoGoal() {
-  return (
-    <section className="panel flex flex-col items-start gap-4 p-6">
-      <h2 className="font-display text-base tracking-[3px] text-cyan">MISSION // À DÉFINIR</h2>
-      <p>Le plan se construit à rebours depuis la date de ta course. Enregistre d’abord ton objectif.</p>
-      <Link
-        href="/courses"
-        className="inline-flex min-h-11 items-center border border-cyan px-5 font-bold tracking-[2px] text-cyan no-underline hover:bg-cyan/10 hover:text-cyan"
-      >
-        DÉFINIR MON OBJECTIF ›
-      </Link>
-    </section>
-  );
-}
-
-function Create({ goal, start }: { goal: PlanGoal; start: PlanData["start"] }) {
+function Create({ data, over }: { data: PlanData; over: boolean }) {
+  const { goal, plan, start, kind, afterRecovery, racePlanFrom } = data;
+  const race = kind === "course" ? goal : null;
   if (!start) {
     return (
       <p className="panel-plain p-6">
-        {goal.race} est trop proche ou déjà passée pour construire un plan : il faut au moins 3 semaines. Tu peux
-        changer l’objectif dans <Link href="/courses">Courses</Link>.
+        {race ? (
+          <>
+            {race.race} est trop proche pour construire un plan : il faut au moins 3 semaines. Tu peux changer
+            l’objectif dans <Link href="/courses">Courses</Link>.
+          </>
+        ) : (
+          "Récupère d’abord de ta course : ton prochain plan viendra ensuite."
+        )}
       </p>
     );
   }
   return (
-    <section className="panel flex max-w-[780px] flex-col gap-4 p-6">
-      <h2 className="font-display text-base tracking-[3px] text-cyan">CRÉER // MON PLAN</h2>
-      <p>
-        Le plan va de la date de ton choix jusqu’à la course, en 14 semaines au plus. Les durées partent de
-        tes sorties récentes, puis montent doucement, avec une semaine allégée toutes les 4 semaines.
-      </p>
+    <section className="panel flex max-w-[860px] flex-col gap-4 p-6">
+      <h2 className="font-display text-base tracking-[3px] text-cyan">{over ? "PROCHAIN // PLAN" : "CRÉER // MON PLAN"}</h2>
+      {race ? (
+        <p>
+          Le plan va de la date de ton choix jusqu’à la course, en 14 semaines au plus, puis ajoute ta récupération.
+          Les durées partent de tes sorties récentes, puis montent doucement, avec une semaine allégée toutes les 4
+          semaines.
+        </p>
+      ) : (
+        <>
+          <p>
+            {racePlanFrom
+              ? `${goal!.race} est encore loin : son plan pourra commencer le ${longDate.format(dayAsDate(racePlanFrom))}. D’ici là, progresse avec un cycle de 8 semaines.`
+              : "Pas de course principale à venir : progresse avec un cycle de 8 semaines."}{" "}
+            Un test de 5 km au début et à la fin te montre tes progrès.
+          </p>
+          {afterRecovery && <p>Il commence après ta récupération, à partir du {longDate.format(dayAsDate(afterRecovery))}.</p>}
+          {!racePlanFrom && (
+            <p className="text-ink-soft">
+              Tu prépares une course ? Choisis d’abord ta course principale dans <Link href="/courses">Courses</Link>.
+            </p>
+          )}
+        </>
+      )}
       <p className="text-ink-soft">
-        Trois jours par semaine suffisent pour un premier semi. Laisse si possible un jour de repos entre deux séances.
+        Trois jours par semaine suffisent. Laisse si possible un jour de repos entre deux séances.
       </p>
-      <PlanForm days={DEFAULT_DAYS} longDay={7} raceDate={goal.raceDate} start={start} />
+      <PlanForm
+        days={plan?.days.length ? plan.days : DEFAULT_DAYS}
+        longDay={plan?.longDay ?? 7}
+        raceDate={race?.raceDate ?? null}
+        aim={plan?.aim ?? (plan?.mainRace ? "vitesse" : "endurance")}
+        start={start}
+      />
       <p className="text-sm text-ink-soft">
         Ce plan est une base générale, pas un avis médical. En cas de douleur ou de doute, vois un médecin avant de
         continuer.
       </p>
+    </section>
+  );
+}
+
+/** Temps des tests de 5 km d'un plan de progression. */
+async function Tests({ plan }: { plan: PlanView }) {
+  const tests = await getTests(plan);
+  const [first, last] = [tests[0], tests.length > 1 ? tests.at(-1)! : null];
+  const gain = first?.timeS && last?.timeS ? first.timeS - last.timeS : null;
+  return (
+    <section className="panel-plain flex flex-col gap-2 p-[18px]">
+      <h2 className="text-[13px] tracking-[2px] text-ink-soft">TESTS DE 5 KM</h2>
+      {tests.length === 0 && <p className="leading-snug">Ton premier test servira de point de départ. Celui de la dernière semaine montrera tes progrès.</p>}
+      {tests.map((t) => (
+        <p key={t.runId} className="flex flex-wrap items-center justify-between gap-x-3">
+          <Link href={`/seance/${t.runId}`} className="inline-flex min-h-11 items-center">
+            Semaine {t.week}
+          </Link>
+          {t.timeS ? (
+            <strong className="font-display text-lg">{formatDuration(t.timeS)}</strong>
+          ) : (
+            <span className="text-ink-soft">moins de 5 km, ou détail pas encore reçu</span>
+          )}
+        </p>
+      ))}
+      {gain !== null && (
+        <p className="border-t border-line pt-2 leading-snug">
+          {gain > 0 ? (
+            <>
+              <strong className="text-green">{formatDuration(gain)} de mieux</strong> sur 5 km : le travail a payé.
+            </>
+          ) : (
+            "Pas plus rapide cette fois. La fatigue, la chaleur ou le vent comptent aussi : ce n’est pas forcément un recul."
+          )}
+        </p>
+      )}
     </section>
   );
 }
@@ -380,7 +467,7 @@ function DayCell({ date, today, session: s, selectedId }: { date: string; today:
               ✓
             </span>
           )}
-          <span className={isFilled(s) ? "" : "text-(--type)"}>{s.eve ? "Veille" : SHORT[s.type]}</span>
+          <span className={isFilled(s) ? "" : "text-(--type)"}>{s.eve ? "Veille" : isTest(s.description) ? "Test" : SHORT[s.type]}</span>
           <span className="normal-case">{size(s)}</span>
           {s.targetDurationS !== null && s.state !== "manque" && (
             <span className="text-xs font-medium tracking-normal normal-case opacity-75">~{formatKm(s.targetDistanceM)}</span>

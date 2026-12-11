@@ -1,7 +1,9 @@
 "use client";
 
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
+import { Choice } from "@/components/choice";
 import { dayAsDate } from "@/lib/dates";
+import { AIMS, draftCycle, type Aim } from "@/lib/training/cycle";
 import { draftPlan } from "@/lib/training/draft";
 import { createPlanAction } from "./actions";
 
@@ -15,13 +17,17 @@ export function PlanForm({
   days,
   longDay,
   raceDate,
+  aim,
   start,
   replaces = false,
   outdated = false,
 }: {
   days: number[];
   longDay: number;
-  raceDate: string;
+  /** Course principale à préparer ; null pour un plan de progression. */
+  raceDate: string | null;
+  /** But proposé pour un plan de progression. */
+  aim: Aim;
   start: { min: string; max: string; suggested: string };
   /** Un plan existe déjà : demander confirmation avant de le remplacer. */
   replaces?: boolean;
@@ -32,11 +38,13 @@ export function PlanForm({
   const [picked, setPicked] = useState(days);
   const [long, setLong] = useState(longDay);
   const [from, setFrom] = useState(start.suggested);
-  const draft = from >= start.min && from <= start.max ? draftPlan(raceDate, from, picked) : null;
+  const [goal, setGoal] = useState<string>(aim);
+  const draftFrom = (day: string, on: number[]) => (raceDate ? draftPlan(raceDate, day, on) : draftCycle(day, on));
+  const draft = from >= start.min && from <= start.max ? draftFrom(from, picked) : null;
   // On compare la première séance, pas la date saisie : deux dates peuvent donner le même plan.
   const sameDays = picked.length === days.length && picked.every((d) => days.includes(d));
-  const sameStart = draft !== null && draft.firstDay === draftPlan(raceDate, start.suggested, days)?.firstDay;
-  const unchanged = replaces && !outdated && sameDays && long === longDay && sameStart;
+  const sameStart = draft !== null && draft.firstDay === draftFrom(start.suggested, days)?.firstDay;
+  const unchanged = replaces && !outdated && sameDays && long === longDay && sameStart && (raceDate !== null || goal === aim);
 
   // Après l'hydratation, l'envoi passe par ici : React viderait sinon les champs.
   const form = useRef<HTMLFormElement>(null);
@@ -58,6 +66,16 @@ export function PlanForm({
   return (
     // Sans `action` pour un remplacement : avant l'hydratation, il partirait sans confirmation.
     <form ref={form} action={replaces ? undefined : action} onSubmit={submit} className="flex flex-col gap-4">
+      {!raceDate && (
+        <Choice
+          legend="MON BUT"
+          name="aim"
+          value={goal}
+          onChange={setGoal}
+          options={AIMS.map((a) => ({ value: a.key, label: a.label, hint: a.hint }))}
+          columns="sm:grid-cols-3"
+        />
+      )}
       <fieldset>
         <legend className="mb-2 text-sm font-bold tracking-[2px] text-ink-soft">JOURS DE COURSE (2 À 5)</legend>
         <div className="flex flex-wrap gap-2">
@@ -130,13 +148,13 @@ export function PlanForm({
       </div>
       {unchanged && (
         <p id="plan-inchange" className="text-sm text-ink-soft">
-          Change tes jours, la date de début ou la sortie longue pour pouvoir remplacer le plan.
+          Change {raceDate ? "" : "ton but, "}tes jours, la date de début ou la sortie longue pour pouvoir remplacer le plan.
         </p>
       )}
       {draft && (
         <p>
           Première séance : <strong>{fullDay.format(dayAsDate(draft.firstDay))}</strong>
-          <span className="text-ink-soft"> · {draft.weeks} semaines jusqu’à la course</span>
+          <span className="text-ink-soft"> · {draft.weeks} semaines{raceDate ? " jusqu’à la course" : ""}</span>
         </p>
       )}
       <p role="status" className={`text-sm empty:hidden ${state.ok === false ? "text-pink" : "text-green"}`}>

@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { goals } from "@/db/schema";
 import { requireAuth, requireViewer } from "./auth";
 import { parisDay } from "./dates";
-import { plannedBase, secondaryRaces } from "./plan";
+import { plannedBase } from "./plan";
 import { applyRaces, diffSessions, raceWarnings, type SessionChange } from "./training/races";
 
 /** Une course : la principale pilote le plan, les secondaires s'y intègrent (`goals.active`). */
@@ -59,7 +59,7 @@ export async function checkRace(input: RaceInput): Promise<string | null> {
 
 /** Ce que la course changera dans le plan, sans rien enregistrer. */
 export async function previewRace(input: RaceInput): Promise<RacePreview> {
-  const [{ races, today }, base, secondaries] = await Promise.all([getRaces(), plannedBase(), secondaryRaces()]);
+  const [{ races, today }, base] = await Promise.all([getRaces(), plannedBase()]);
   const main = races.find((r) => r.main) ?? null;
 
   if (input.main) {
@@ -75,14 +75,14 @@ export async function previewRace(input: RaceInput): Promise<RacePreview> {
     return { changes: null, notes: ["Elle tombe après ton plan actuel : aucune séance ne change."], warnings };
   }
   const notes = input.date < base.start ? ["Elle tombe avant le début de ton plan : seule la récupération peut le modifier."] : [];
-  const others = secondaries.filter((r) => r.id !== input.id);
+  const others = base.races.filter((r) => r.id !== input.id);
   const race = {
     id: input.id ?? Number.MAX_SAFE_INTEGER,
     name: input.name,
     date: input.date,
     distanceM: input.distanceM,
     targetTimeS: input.targetTimeS,
-    since: secondaries.find((r) => r.id === input.id)?.since ?? today,
+    since: base.races.find((r) => r.id === input.id)?.since ?? today,
   };
   const before = applyRaces(base.sessions, others, base);
   return { changes: diffSessions(before, applyRaces(base.sessions, [...others, race], base)), notes, warnings };

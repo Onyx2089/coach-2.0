@@ -8,7 +8,7 @@ import { getRunToRate, type FeelingRun } from "@/lib/feeling";
 import { getPlan, type PlanSession, type PlanView } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay, sessionName, sessionSize } from "@/lib/training/labels";
 import { getDashboard, type DashboardData, type DashboardRun, type RunType } from "@/lib/dashboard";
-import { parisDay } from "@/lib/dates";
+import { addDays, parisDay } from "@/lib/dates";
 import {
   formatDay,
   formatDuration,
@@ -57,11 +57,11 @@ async function Dashboard() {
   return (
     <DashboardView data={data} planned={week?.sessions ?? []}>
       <OwnerOnly>
-        {plan?.adjustment && <Adjustment {...plan.adjustment} />}
+        {plan?.adjustment && <Adjustment {...plan.adjustment} cycle={plan.aim !== null} />}
         {toRate && <RateRun run={toRate} />}
       </OwnerOnly>
       {data.lastRun && <LastSession run={data.lastRun} />}
-      <NextSession plan={plan} hasGoal={data.goal !== null} />
+      <NextSession plan={plan} />
     </DashboardView>
   );
 }
@@ -108,17 +108,17 @@ function LastSession({ run }: { run: DashboardRun }) {
   );
 }
 
-/** Séance du jour ou prochaine séance du plan ; invite à créer le plan s'il manque. */
-function NextSession({ plan, hasGoal }: { plan: PlanView | null; hasGoal: boolean }) {
+/** Séance du jour ou prochaine séance du plan ; invite à créer un plan s'il manque ou s'il est terminé. */
+function NextSession({ plan }: { plan: PlanView | null }) {
   const s = plan?.next;
-  if (plan && !s) return null;
-  if (!plan && !hasGoal) return null;
+  // Dernières séances du plan passées, mais sa dernière semaine n'est pas finie.
+  if (plan && !s && plan.today < addDays([...plan.weeks, ...plan.recovery].at(-1)!.start, 7)) return null;
   const today = s && s.date === plan.today;
-  return (
+  const panel = (
     <section className="panel flex flex-wrap items-center gap-x-6 gap-y-3 px-[22px] py-[18px]">
       <div className="min-w-0 flex-[1_1_320px]">
         <h2 className="font-display text-base tracking-[3px] text-cyan">
-          {s ? (today ? "SÉANCE // AUJOURD’HUI" : "PROCHAINE // SÉANCE") : "PLAN // À CRÉER"}
+          {s ? (today ? "SÉANCE // AUJOURD’HUI" : "PROCHAINE // SÉANCE") : plan ? "PLAN // TERMINÉ" : "PLAN // À CRÉER"}
         </h2>
         {s ? (
           <>
@@ -132,17 +132,18 @@ function NextSession({ plan, hasGoal }: { plan: PlanView | null; hasGoal: boolea
             <p className="mt-1 leading-snug text-ink-soft">{s.description}</p>
           </>
         ) : (
-          <p className="mt-2">Choisis tes jours de course : le plan se construit jusqu’à ta course.</p>
+          <p className="mt-2">{plan ? "Bravo, tu es au bout. " : ""}Crée un plan une course, ou pour progresser.</p>
         )}
       </div>
       <Link
         href="/plan"
         className="inline-flex min-h-11 items-center justify-center border border-cyan px-5 font-bold tracking-[2px] text-cyan no-underline hover:bg-cyan/10 hover:text-cyan"
       >
-        {s ? "VOIR LE PLAN ›" : "CRÉER MON PLAN ›"}
+        {s ? "VOIR LE PLAN ›" : "CRÉER UN PLAN ›"}
       </Link>
     </section>
   );
+  return s ? panel : <OwnerOnly>{panel}</OwnerOnly>;
 }
 
 function DashboardView({
@@ -155,7 +156,9 @@ function DashboardView({
   planned: PlanSession[];
   children: ReactNode;
 }) {
-  const { kpis, goal } = data;
+  const { kpis, cycle } = data;
+  // Plan de progression : il passe avant une course principale déjà courue.
+  const goal = cycle ? null : data.goal;
   const cur = kpis.current;
   const prev = kpis.previous;
   // Les séances prévues qui sont faites, pas toutes les courses : une sortie en plus ne remplit pas le plan.
@@ -205,8 +208,8 @@ function DashboardView({
   ];
 
   const maxKm = Math.max(10, ...data.volume.map((w) => w.km));
-  const progress =
-    goal?.currentWeek && goal.totalWeeks ? Math.round((goal.currentWeek / goal.totalWeeks) * 100) : null;
+  const step = cycle ?? goal;
+  const progress = step?.currentWeek && step.totalWeeks ? Math.round((step.currentWeek / step.totalWeeks) * 100) : null;
 
   return (
     <main className="flex flex-col gap-6">
@@ -333,13 +336,15 @@ function DashboardView({
 
       {/* Objectif */}
       <section className="panel-plain flex flex-wrap items-center gap-5 px-[22px] py-[18px]">
-        {goal ? (
+        {step ? (
           <>
-            <h2 className="font-display text-[15px] tracking-[2px] text-cyan uppercase">Mission : {goal.race}</h2>
-            <div className="text-ink-soft">
-              {longDate.format(new Date(`${goal.raceDate}T12:00:00Z`))}
-              {goal.targetTimeS ? ` · objectif ${formatDuration(goal.targetTimeS)}` : ""}
-            </div>
+            <h2 className="font-display text-[15px] tracking-[2px] text-cyan uppercase">{cycle ? cycle.name : `Mission : ${goal!.race}`}</h2>
+            {goal && (
+              <div className="text-ink-soft">
+                {longDate.format(new Date(`${goal.raceDate}T12:00:00Z`))}
+                {goal.targetTimeS ? ` · objectif ${formatDuration(goal.targetTimeS)}` : ""}
+              </div>
+            )}
             {progress !== null && (
               <>
                 <div
@@ -353,7 +358,7 @@ function DashboardView({
                   <div className="h-full bg-pink shadow-[0_0_10px_var(--color-pink)]" style={{ width: `${progress}%` }} />
                 </div>
                 <div className="font-bold">
-                  {progress} % · SEM. {goal.currentWeek}/{goal.totalWeeks}
+                  {progress} % · SEM. {step.currentWeek}/{step.totalWeeks}
                 </div>
               </>
             )}

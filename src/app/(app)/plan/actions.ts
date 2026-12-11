@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { requireAuth } from "@/lib/auth";
 import { isDate } from "@/lib/dates";
+import { AIMS } from "@/lib/training/cycle";
 import { answerAdjustment, createPlan } from "@/lib/plan";
 
 export type PlanFormState = { ok?: boolean; message?: string; };
@@ -19,7 +20,8 @@ export async function createPlanAction(_prev: PlanFormState, formData: FormData)
   }
   const from = String(formData.get("from") ?? "");
   if (!isDate(from)) return { ok: false, message: "Choisis une date de début." };
-  const error = await createPlan(days, longDay, from);
+  const aim = AIMS.find((a) => a.key === formData.get("aim"))?.key ?? null;
+  const error = await createPlan(days, longDay, from, aim);
   if (error) return { ok: false, message: error };
   refresh();
   return { ok: true, message: "Plan créé" };

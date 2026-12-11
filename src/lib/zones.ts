@@ -139,6 +139,11 @@ export function sessionTarget(z: ZonesData, s: { type: string; description: stri
     return top ? { bpm: `sous ${top} bpm`, pace: z.easyPace ? formatRange(z.easyPace) : undefined } : null;
   }
   if (s.type !== "fractionne") return null;
-  const pace = s.description?.includes("allure de la course") ? z.race?.pace : z.tempo;
+  // Répétitions rapides et tests : pas d'allure à viser, la description suffit.
+  const pace = s.description?.includes("allure de la course")
+    ? z.race?.pace
+    : s.description?.includes("allure soutenue")
+      ? z.tempo
+      : null;
   return pace ? { pace: formatRange(pace) } : null;
 }

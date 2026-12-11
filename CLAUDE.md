@@ -43,7 +43,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 | Route | Contenu |
 |---|---|
 | `/` Dashboard | Semaine en cours, dernière et prochaine séance, volume sur 8 semaines, dernier rapport, objectif, synchro Garmin, rappel du ressenti, ajustement proposé |
-| `/plan?s=<id>` | Grille semaines × jours, séance choisie et sa cible |
+| `/plan?s=<id>` | Plan de course ou de progression : grille semaines × jours, séance choisie et sa cible, tests de 5 km |
 | `/courses` | Course principale et courses secondaires |
 | `/trouver` | Trouver une course : distance, zone, mois, lien vers Finishers et week-ends conseillés |
 | `/zones` | Zones FC et allures cibles |
@@ -56,19 +56,22 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 | `/records?succes=debloques\|en-cours` | Records personnels et succès |
 | `/config` | Clé Garmin, réglages du rapport (pas encore utilisés). Propriétaire seul |
 
-**Plan** (`generate.ts`, `draft.ts`, `match.ts`, `pace.ts`)
+**Plan** (`generate.ts`, `cycle.ts`, `draft.ts`, `match.ts`, `pace.ts`)
+- **Deux sortes de plan** : de course, vers la course principale, ou **de progression** (`cycle.ts`), sans course principale à venir, ou si son plan ne peut pas encore commencer (plus de 14 semaines). `getPlanPage` choisit (`kind`). Le cycle : course, récupération, progression, course suivante.
+- **Plan de progression** : 8 semaines, deux fois 3 semaines + 1 allégée. But au choix : courir plus longtemps, plus vite, garder la forme. Il est enregistré dans `training_plans.name` (`cycleName` / `aimOf`), avec `goal_id` NULL : **ne pas changer ces noms**. Un test de 5 km au début et à la fin, reconnu au début de sa description (`isTest`) ; l'écran compare les meilleurs 5 km des deux séances. Il commence après la récupération, au plus tôt la semaine en cours, au plus tard la suivante. Toutes les courses de `goals` y sont intégrées comme des courses secondaires.
+- Une course principale ajoutée pendant un plan de progression ne change rien toute seule : l'écran Plan propose de passer au plan de course.
 - **Les entraînements sont en durée** (`planned_sessions.target_duration_s`), seules les courses sont en distance (durée NULL). Les kilomètres affichés sont une **idée, jamais un objectif** : durée × allure habituelle (`usualPace` : médiane des 10 derniers footings, sans les fractionnés reconnus à leur nom), recalculés à la lecture. `target_distance_m` ne sert donc que pour les courses.
 - L'utilisateur choisit ses jours (2 à 5), celui de la sortie longue et la date de début. Le plan est construit à rebours depuis la course : 14 semaines max, +12 min 30 par sortie longue au plus (2 h 15 au maximum pour un semi), semaine allégée toutes les 4, fractionné après le premier tiers, affûtage.
-- **Refaire le plan** n'est possible que si le formulaire a changé (jours, début, sortie longue) ou si la course principale a changé. Il demande confirmation et garde les séances de la semaine en cours déjà passées ou faites (`sessionsToKeep`), en semaine 1 du nouveau plan : les jours habituels se lisent donc à partir de la semaine 2.
+- **Refaire le plan** n'est possible que si le formulaire a changé (jours, début, sortie longue, but) ou si la course principale a changé. Il demande confirmation et garde les séances de la semaine en cours déjà passées ou faites (`sessionsToKeep`), en semaine 1 du nouveau plan : les jours habituels se lisent donc à partir de la semaine 2.
 - L'état fait / manqué est **calculé à la lecture** (même jour, puis séance la plus proche de la semaine). Sans course, elle reste « en attente » tant qu'aucune synchro n'a eu lieu après la fin de sa journée (`sessionState`), puis devient manquée.
-- Après une semaine trop peu courue, ou d'après les ressentis, un ajustement est proposé (`src/components/adjustment.tsx`, sur Plan et Dashboard). La réponse est gardée dans `planned_sessions.proposed_change`.
+- Après une semaine trop peu courue, ou d'après les ressentis, un ajustement est proposé (`src/components/adjustment.tsx`, sur Plan et Dashboard). Dans un plan de progression, accepter retire aussi les séances rapides et le test de la semaine en cours et de la suivante. La réponse est gardée dans `planned_sessions.proposed_change`.
 
 **Courses** (`races.ts`)
 - Table `goals` : une seule course principale (`active = true`). `target_time_s` NULL = la finir. Changer la principale ne refait pas le plan : l'écran Plan le signale.
 - Les courses secondaires ne sont **pas écrites** dans `planned_sessions` : elles sont intégrées à la lecture, avec un `id` négatif dans `PlanView`. Elles remplacent la séance du jour et la sortie longue voisine (1 jour, 2 si la course fait au moins la moitié de sa distance), sinon la séance la plus proche. Pas de fractionné dans les 6 jours avant ; avec un temps visé, dernière séance courte. Les séances antérieures à l'ajout ne bougent pas.
 - **Veille de course** (`addEves`, `eve: true` dans `PlanView`) : séance de 20 min avec 4 accélérations la veille de chaque course, principale comprise. Calculée à la lecture, jamais enregistrée. Elle remplace la séance de ce jour, sinon le footing de l'avant-veille, sinon elle s'ajoute. Pas de veille si une autre course vient d'avoir lieu (jours sans courir).
 - Récupération (`recoveryAfter`) : environ 1 jour sans courir par tranche de 5 km moins un, pas de fractionné pendant 0,7 jour par km (7 au moins avec un temps visé). Première moitié : 35 min au plus. Sortie longue réduite de 30 % dans la première moitié, ou si la course fait au moins 15 km. Une course courue avant le début du plan compte aussi.
-- Après la course principale, `recoveryPlan` ajoute 1 à 4 semaines à l'affichage (`PlanView.recovery`), jamais enregistrées. Les courses secondaires y sont intégrées aussi.
+- Après la course principale, `recoveryPlan` ajoute 2 semaines à l'affichage (4 après un marathon) (`PlanView.recovery`), jamais enregistrées. Les courses secondaires y sont intégrées aussi.
 
 **Trouver une course** (`training/race-finder.ts`)
 - **Ne jamais récupérer les courses de Finishers** : leurs conditions (article 13.4) l'interdisent, IA et calendriers compris. La page ouvre seulement leur site, avec les filtres dans l'adresse (`finishersUrl`). L'identifiant d'un lieu (`PLACES`) se relève dans l'adresse d'une recherche faite à la main : si l'un d'eux ne marche plus, demander le lien à l'utilisateur. Aucun calendrier libre trouvé en décembre 2026.

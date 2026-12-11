@@ -118,7 +118,7 @@ function RaceCard({ race: r, today }: { race: Race; today: string }) {
               <input type="hidden" name="id" value={r.id} />
               <p className="text-[15px]">
                 {r.main
-                  ? "C’est ta course principale : sans elle, l’écran Plan n’a plus d’objectif."
+                  ? "C’est ta course principale : sans elle, l’écran Plan te proposera un plan de progression."
                   : "Les séances d’origine du plan reviendront."}
               </p>
               <button className="min-h-11 cursor-pointer bg-pink px-4 text-sm font-bold tracking-[2px] text-night">

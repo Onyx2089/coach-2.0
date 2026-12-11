@@ -7,6 +7,7 @@ import { addDays, parisDay, weekStartOf } from "./dates";
 import { getFeeling } from "./feeling";
 import type { KmSplit, Streams } from "./garmin/details";
 import { getPlan } from "./plan";
+import { isTest } from "./training/cycle";
 import { sessionName, sessionSize } from "./training/labels";
 import { isIntervals } from "./training/pace";
 import { reportOf, type SessionReport } from "./training/session-report";
@@ -100,7 +101,7 @@ export async function getSessionReport(id: number): Promise<SessionReport | null
   return reportOf({
     run: {
       type: r.type,
-      intervals: isIntervals(r.name),
+      intervals: isIntervals(r.name) || isTest(planned?.description),
       hour: Number(hourFmt.format(r.startedAt)),
       distanceM: r.distanceM,
       durationS: r.durationS,
@@ -125,7 +126,7 @@ export async function getSessionReport(id: number): Promise<SessionReport | null
     limits: recent ? zones.limits : [],
     maxHr: zones.maxHr,
     easyPace: recent ? zones.easyPace : null,
-    planned: planned ? { name: sessionName({ type: planned.type, eve: planned.eve }), durationS: planned.targetDurationS, distanceM: planned.targetDistanceM } : null,
+    planned: planned ? { name: sessionName({ ...planned, race: null }), durationS: planned.targetDurationS, distanceM: planned.targetDistanceM } : null,
     usual:
       usual.length >= MIN_COMPARED
         ? {
@@ -148,7 +149,7 @@ export async function getSessionReport(id: number): Promise<SessionReport | null
       ? {
           date: next.date,
           type: next.type,
-          name: sessionName({ type: next.type, eve: next.eve }),
+          name: sessionName({ ...next, race: null }),
           size: sessionSize(next.targetDurationS, next.targetDistanceM),
           bpm: target?.bpm ?? null,
           pace: target?.pace ?? null,

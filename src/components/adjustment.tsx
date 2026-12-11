@@ -17,13 +17,13 @@ function reasonText(a: Props): string {
 }
 
 /** Proposition d'allègement du plan (écran Plan et Dashboard). */
-export function Adjustment(props: Props) {
+export function Adjustment({ cycle, ...props }: Props & { cycle: boolean }) {
   return (
     <section className="flex flex-col gap-3 border-l-[3px] border-pink bg-pink/[0.07] px-[18px] py-4">
       <h2 className="font-display text-sm tracking-[3px] text-pink">AJUSTEMENT // PROPOSÉ</h2>
       <p className="leading-snug">
-        {reasonText(props)} Je te propose de repartir un peu plus bas, puis de remonter progressivement jusqu’à la
-        course.
+        {reasonText(props)} Je te propose de repartir un peu plus bas, puis de remonter progressivement
+        {cycle ? "" : " jusqu’à la course"}.
       </p>
       <form action={adjustmentAction} className="flex flex-wrap gap-2">
         <button
