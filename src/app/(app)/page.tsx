@@ -6,7 +6,7 @@ import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { SyncButton } from "@/components/sync-button";
 import { getRunToRate, type FeelingRun } from "@/lib/feeling";
 import { getPlan, type PlanSession, type PlanView } from "@/lib/plan";
-import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
+import { SESSION_LABELS, sessionDay, sessionName, sessionSize } from "@/lib/training/labels";
 import { getDashboard, type DashboardData, type DashboardRun, type RunType } from "@/lib/dashboard";
 import { parisDay } from "@/lib/dates";
 import {
@@ -124,7 +124,7 @@ function NextSession({ plan, hasGoal }: { plan: PlanView | null; hasGoal: boolea
           <>
             <p className="mt-2 text-xl font-bold">
               {today ? "" : `${sessionDay(s.date)} · `}
-              {s.race?.name ?? SESSION_LABELS[s.type]} {sessionSize(s.targetDurationS, s.targetDistanceM)}
+              {sessionName(s)} {sessionSize(s.targetDurationS, s.targetDistanceM)}
               {s.targetDurationS !== null && (
                 <span className="text-base font-semibold text-ink-soft"> · environ {formatKm(s.targetDistanceM)}</span>
               )}

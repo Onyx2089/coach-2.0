@@ -7,7 +7,7 @@ import { Block, Loading, times, Txt } from "@/components/skeleton";
 import { addDays, dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getPlanPage, type PlanGoal, type PlanPage as PlanData, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
-import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
+import { sessionDay, sessionName, sessionSize } from "@/lib/training/labels";
 import { getZones, sessionTarget } from "@/lib/zones";
 import { easyWarning } from "@/lib/training/analysis";
 import { PlanForm } from "./plan-form";
@@ -236,8 +236,6 @@ const SHORT: Record<PlanSession["type"], string> = {
   course: "Course",
   autre: "Autre",
 };
-/** Nom de la course secondaire, sinon type de séance. */
-const labelOf = (s: PlanSession) => s.race?.name ?? SESSION_LABELS[s.type];
 /** « 45 min » pour un entraînement, « 10,0 km » pour une course. */
 const size = (s: PlanSession) => sessionSize(s.targetDurationS, s.targetDistanceM);
 const STATE_LABEL = { fait: "faite", prevu: "prévue", attente: "en attente de synchro", manque: "manquée" };
@@ -370,7 +368,7 @@ function DayCell({ date, today, session: s, selectedId }: { date: string; today:
           href={`/plan?s=${s.id}`}
           scroll={false}
           aria-current={s.id === selectedId ? "true" : undefined}
-          aria-label={`${fullDay.format(dayAsDate(date))} : ${labelOf(s)} ${size(s)}, ${STATE_LABEL[s.state]}`}
+          aria-label={`${fullDay.format(dayAsDate(date))} : ${sessionName(s)} ${size(s)}, ${STATE_LABEL[s.state]}`}
           className={`relative flex min-h-[72px] flex-col items-center justify-end pb-1.5 text-[13px] leading-tight font-bold tracking-[1px] uppercase no-underline ${cellClass(s)} ${
             s.id === selectedId ? "outline-2 outline-offset-2 outline-white" : ring
           }`}
@@ -382,7 +380,7 @@ function DayCell({ date, today, session: s, selectedId }: { date: string; today:
               ✓
             </span>
           )}
-          <span className={isFilled(s) ? "" : "text-(--type)"}>{SHORT[s.type]}</span>
+          <span className={isFilled(s) ? "" : "text-(--type)"}>{s.eve ? "Veille" : SHORT[s.type]}</span>
           <span className="normal-case">{size(s)}</span>
           {s.targetDurationS !== null && s.state !== "manque" && (
             <span className="text-xs font-medium tracking-normal normal-case opacity-75">~{formatKm(s.targetDistanceM)}</span>
@@ -443,7 +441,7 @@ function Agenda({ plan, selectedId }: { plan: PlanView; selectedId?: number }) {
                         <span>
                           {capital(fullDay.format(dayAsDate(s.date)))}
                           <span className={`block text-sm font-semibold ${isFilled(s) ? "" : "text-(--type)"}`}>
-                            {labelOf(s)}
+                            {sessionName(s)}
                             {s.state === "prevu" ? "" : ` · ${STATE_LABEL[s.state]}${s.state === "fait" ? " ✓" : ""}`}
                           </span>
                         </span>
@@ -505,7 +503,7 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
           <span className="text-base font-semibold text-ink-soft"> · {relativeDay(today, s.date)}</span>
         </p>
         <p className="text-lg font-bold" style={{ color }}>
-          {labelOf(s)} {size(s)}
+          {sessionName(s)} {size(s)}
         </p>
         {s.targetDurationS !== null && s.state === "prevu" && (
           <p className="leading-snug text-ink-soft">

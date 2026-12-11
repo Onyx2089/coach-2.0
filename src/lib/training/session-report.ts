@@ -43,7 +43,7 @@ export type ReportInput = {
   maxHr: number | null;
   easyPace: Range | null;
   /** Séance du plan rapprochée de cette course. */
-  planned: { type: RunType; durationS: number | null; distanceM: number } | null;
+  planned: { name: string; durationS: number | null; distanceM: number } | null;
   /** Valeurs habituelles des footings précédents. */
   usual: { paceSPerKm: number; hr: number; count: number; cadence: number | null; strideCm: number | null; load: number | null } | null;
   /** Dernière séance du même genre et de distance proche. */
@@ -58,7 +58,7 @@ export type ReportInput = {
   mainRace: { name: string; distanceM: number } | null;
   feeling: Feeling | null;
   /** Prochaine séance du plan, seulement pour la dernière course. */
-  next: { date: string; type: RunType; size: string; bpm: string | null; pace: string | null } | null;
+  next: { date: string; type: RunType; name: string; size: string; bpm: string | null; pace: string | null } | null;
 };
 
 export type Phase = { label: string; paceSPerKm: number; hr: number | null; climbM: number };
@@ -215,7 +215,7 @@ export function reportOf(input: ReportInput): SessionReport {
   const done = planned?.durationS === null ? formatKm(run.distanceM) : formatDuration(run.durationS);
   if (planned) {
     add("Prévu", short || long ? "info" : "ok", [
-      `${SESSION_LABELS[planned.type]} de ${asked}, tu as couru ${done}.`,
+      `${planned.name} : ${asked}, tu as couru ${done}.`,
       short
         ? "Plus court que prévu : ne cherche pas à rattraper."
         : long
@@ -499,7 +499,7 @@ export function reportOf(input: ReportInput): SessionReport {
   // Pas de repères après une vraie douleur : le conseil est de ne pas courir.
   const targets: SessionReport["targets"] = [];
   if (!feeling || feeling.pain < 2) {
-    if (next) targets.push({ label: "Quand", value: dayLabel(next.date) }, { label: "Séance", value: `${SESSION_LABELS[next.type]} ${next.size}` });
+    if (next) targets.push({ label: "Quand", value: dayLabel(next.date) }, { label: "Séance", value: `${next.name} ${next.size}` });
     const bpm = next ? next.bpm : easy && z3 ? `sous ${z3} bpm` : null;
     if (bpm) targets.push({ label: "Cœur", value: bpm });
     const nextEasy = next ? next.type === "footing" || next.type === "sortie_longue" : easy;

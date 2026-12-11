@@ -149,7 +149,7 @@ export function generatePlan(input: PlanInput): GeneratedSession[] {
     });
   });
 
-  // Semaine de la course : deux footings courts au plus, jamais la veille.
+  // Semaine de la course : deux footings courts au plus. La séance de la veille est ajoutée à la lecture (races.ts).
   const before = input.days.filter((d) => d <= raceDay - 2).sort((a, b) => a - b).slice(-2);
   before.forEach((day, i) => {
     const last = i === before.length - 1;

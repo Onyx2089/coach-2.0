@@ -9,6 +9,10 @@ export const SESSION_LABELS = {
   autre: "Séance",
 } as const;
 
+/** Nom d'une séance du plan : course secondaire, veille de course, sinon type. */
+export const sessionName = (s: { type: keyof typeof SESSION_LABELS; race?: { name: string } | null; eve?: boolean }) =>
+  s.race?.name ?? (s.eve ? "Veille de course" : SESSION_LABELS[s.type]);
+
 /** Ce qui est demandé : « 45 min » pour un entraînement, « 10,0 km » pour une course (`durationS` null). */
 export const sessionSize = (durationS: number | null, distanceM: number) =>
   durationS === null ? formatKm(distanceM) : formatDuration(durationS);

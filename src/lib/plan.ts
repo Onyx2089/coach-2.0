@@ -28,6 +28,8 @@ export type PlanSession = {
   description: string | null;
   /** Course secondaire intégrée au plan. */
   race: DatedSession["race"] | null;
+  /** Séance de préparation, la veille d'une course. */
+  eve: boolean;
   state: SessionState;
   /** Durée prévue ou, pour une course, temps couru, temps visé ou estimation à l'allure habituelle (s). */
   estimatedS: number;
@@ -137,11 +139,6 @@ const planRows = (planId: number) =>
     .where(eq(plannedSessions.planId, planId))
     .orderBy(asc(plannedSessions.week), asc(plannedSessions.dayOfWeek));
 
-const planRange = (p: { startDate: string; weeks: number }) => ({
-  start: p.startDate,
-  end: addDays(p.startDate, p.weeks * 7 - 1),
-});
-
 /** Allure habituelle en footing (s/km), d'après les dernières séances. */
 async function currentPace(): Promise<number> {
   const rows = await db
@@ -181,22 +178,51 @@ const toRows = (planId: number, sessions: GeneratedSession[], pace: number) =>
     description: s.description,
   }));
 
-/** Séances enregistrées du plan actif, sans les courses secondaires. */
-export async function plannedBase(): Promise<{ sessions: DatedSession[]; start: string; end: string } | null> {
-  await requireViewer();
-  const [plan, pace] = await Promise.all([activePlan(), currentPace()]);
-  return plan && { sessions: toDated(plan.startDate, await planRows(plan.id), pace), ...planRange(plan) };
-}
-
 /** Identifiants des séances de récupération : négatifs, loin de ceux des courses secondaires. */
 const RECOVERY_ID = -1_000_000;
+
+/** Séances enregistrées, suivies de la récupération après la course principale. */
+function planSessions(plan: { startDate: string; weeks: number }, rows: (typeof plannedSessions.$inferSelect)[], pace: number) {
+  const stored = toDated(plan.startDate, rows, pace);
+  // Sans la première semaine : elle peut contenir des séances du plan précédent, sur d'autres jours.
+  const usual = rows.filter((s) => s.week > 1 && s.week < plan.weeks);
+  const days = [...new Set(usual.map((s) => s.dayOfWeek))].sort((a, b) => a - b);
+  const main = stored.find((s) => s.type === "course");
+  const { weeks, sessions } = main && days.length ? recoveryPlan(main.distanceM, days) : { weeks: 0, sessions: [] };
+  const start = addDays(plan.startDate, plan.weeks * 7);
+  const recovery = sessions.map(
+    ({ week, day, ...s }, i): DatedSession => ({
+      ...s,
+      distanceM: estimateDistance(s.durationS ?? 0, pace),
+      id: RECOVERY_ID - i,
+      date: sessionDate(start, week, day),
+    }),
+  );
+  return {
+    sessions: [...stored, ...recovery],
+    main,
+    days,
+    longDay: usual.find((s) => s.type === "sortie_longue")?.dayOfWeek ?? 7,
+    recoveryWeeks: weeks,
+    range: { start: plan.startDate, end: addDays(start, weeks * 7 - 1) },
+  };
+}
+
+/** Séances du plan actif et de sa récupération, sans les courses secondaires. */
+export async function plannedBase(): Promise<{ sessions: DatedSession[]; start: string; end: string; pace: number } | null> {
+  await requireViewer();
+  const [plan, pace] = await Promise.all([activePlan(), currentPace()]);
+  if (!plan) return null;
+  const { sessions, range } = planSessions(plan, await planRows(plan.id), pace);
+  return { sessions, ...range, pace };
+}
 
 /** Plan actif, courses secondaires intégrées et séances rapprochées des courses Garmin. `null` s'il n'y a pas de plan. */
 export async function getPlan(): Promise<PlanView | null> {
   return loadPlan(true);
 }
 
-/** `withRaces: false` : séances telles qu'enregistrées, sans les courses secondaires. */
+/** `withRaces: false` : séances telles qu'enregistrées, sans les courses secondaires ni les veilles de course. */
 async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
   await requireViewer();
   const { ymd: today } = parisDay(new Date());
@@ -204,13 +230,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
   if (!plan) return null;
 
   const rows = await planRows(plan.id);
-  const stored = toDated(plan.startDate, rows, pace);
-  // Sans la première semaine : elle peut contenir des séances du plan précédent, sur d'autres jours.
-  const usual = rows.filter((s) => s.week > 1 && s.week < plan.weeks);
-  const days = [...new Set(usual.map((s) => s.dayOfWeek))].sort((a, b) => a - b);
-  const main = stored.find((s) => s.type === "course");
-  const recovery = main && days.length ? recoveryPlan(main.distanceM, days) : { weeks: 0, sessions: [] };
-  const recoveryStart = addDays(plan.startDate, plan.weeks * 7);
+  const { sessions: stored, main, days, longDay, recoveryWeeks: recoveryCount, range } = planSessions(plan, rows, pace);
 
   const [races, [sync], runs] = await Promise.all([
     withRaces ? secondaryRaces() : [],
@@ -228,7 +248,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
       .where(
         and(
           gte(activities.startedAt, parisMidnight(plan.startDate)),
-          lt(activities.startedAt, parisMidnight(addDays(recoveryStart, recovery.weeks * 7))),
+          lt(activities.startedAt, parisMidnight(addDays(range.end, 1))),
         ),
       )
       .orderBy(asc(activities.startedAt)),
@@ -238,23 +258,16 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
 
   const syncedOn = sync?.at ? parisDay(sync.at).ymd : null;
 
-  const everything = applyRaces(stored, races, planRange(plan));
+  const everything = withRaces ? applyRaces(stored, races, { ...range, pace }) : stored;
 
-  const recoverySessions: DatedSession[] = recovery.sessions.map(({ week, day, ...s }, i) => ({
-    ...s,
-    distanceM: estimateDistance(s.durationS ?? 0, pace),
-    id: RECOVERY_ID - i,
-    date: sessionDate(recoveryStart, week, day),
-  }));
-
-  const buildWeek = (number: number, from: DatedSession[]): PlanWeek => {
+  const buildWeek = (number: number): PlanWeek => {
     const start = addDays(plan.startDate, (number - 1) * 7);
     const end = addDays(start, 7);
     const weekRuns = dated.filter((r) => r.date >= start && r.date < end);
-    const planned = from.filter((s) => s.date >= start && s.date < end);
+    const planned = everything.filter((s) => s.date >= start && s.date < end);
     const matches = matchWeek(planned, weekRuns);
 
-    const sessions = planned.map(({ id, date, type, durationS, distanceM, description, race }): PlanSession => {
+    const sessions = planned.map(({ id, date, type, durationS, distanceM, description, race, eve }): PlanSession => {
       const run = weekRuns.find((r) => r.id === matches.get(id));
       const z = (run?.hrZones ?? null) as Record<string, number> | null;
       const total = z ? Object.values(z).reduce((a, b) => a + b, 0) : 0;
@@ -268,6 +281,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
         targetDistanceM: distanceM,
         description,
         race: race ?? null,
+        eve: eve ?? false,
         state: sessionState(date, run !== undefined, today, syncedOn),
         estimatedS: durationS ?? run?.durationS ?? race?.targetTimeS ?? (distanceM / 1000) * pace,
         run: run
@@ -292,12 +306,11 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
       sessions,
     };
   };
-  const weeks = Array.from({ length: plan.weeks }, (_, i) => buildWeek(i + 1, everything));
-  const recoveryWeeks = Array.from({ length: recovery.weeks }, (_, i) => buildWeek(plan.weeks + i + 1, recoverySessions));
+  const weeks = Array.from({ length: plan.weeks }, (_, i) => buildWeek(i + 1));
+  const recoveryWeeks = Array.from({ length: recoveryCount }, (_, i) => buildWeek(plan.weeks + i + 1));
 
   const current = weeks.find((w) => today >= w.start && today < addDays(w.start, 7)) ?? null;
   const all = weeks.flatMap((w) => w.sessions);
-  const long = usual.find((s) => s.type === "sortie_longue");
 
   // Allègement, s'il reste au moins 3 semaines avant la course. Le ressenti passe en premier ; seul
   // celui noté depuis la dernière réponse compte, pour ne pas reposer la même question.
@@ -335,7 +348,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
     next: [...all, ...recoveryWeeks.flatMap((w) => w.sessions)].find((s) => s.state === "prevu") ?? null,
     firstDay: all.find((s) => s.date >= createdOn)?.date ?? null,
     days,
-    longDay: long?.dayOfWeek ?? 7,
+    longDay,
     mainRace: main ? { date: main.date, distanceM: main.distanceM, description: main.description } : null,
     adjustment,
   };

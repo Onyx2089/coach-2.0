@@ -7,7 +7,7 @@ import { addDays, parisDay, weekStartOf } from "./dates";
 import { getFeeling } from "./feeling";
 import type { KmSplit, Streams } from "./garmin/details";
 import { getPlan } from "./plan";
-import { sessionSize } from "./training/labels";
+import { sessionName, sessionSize } from "./training/labels";
 import { isIntervals } from "./training/pace";
 import { reportOf, type SessionReport } from "./training/session-report";
 import type { ZoneTimes } from "./training/zones";
@@ -125,7 +125,7 @@ export async function getSessionReport(id: number): Promise<SessionReport | null
     limits: recent ? zones.limits : [],
     maxHr: zones.maxHr,
     easyPace: recent ? zones.easyPace : null,
-    planned: planned ? { type: planned.type, durationS: planned.targetDurationS, distanceM: planned.targetDistanceM } : null,
+    planned: planned ? { name: sessionName({ type: planned.type, eve: planned.eve }), durationS: planned.targetDurationS, distanceM: planned.targetDistanceM } : null,
     usual:
       usual.length >= MIN_COMPARED
         ? {
@@ -148,6 +148,7 @@ export async function getSessionReport(id: number): Promise<SessionReport | null
       ? {
           date: next.date,
           type: next.type,
+          name: sessionName({ type: next.type, eve: next.eve }),
           size: sessionSize(next.targetDurationS, next.targetDistanceM),
           bpm: target?.bpm ?? null,
           pace: target?.pace ?? null,

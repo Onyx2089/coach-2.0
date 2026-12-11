@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Choice } from "@/components/choice";
 import { formatPace } from "@/lib/format";
-import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
+import { sessionDay, sessionName, sessionSize } from "@/lib/training/labels";
 import type { Race, RacePreview } from "@/lib/races";
 import type { DatedSession } from "@/lib/training/races";
 import { raceAction, type RaceFormState } from "./actions";
@@ -229,7 +229,7 @@ export function RaceForm({ race, today }: { race: Race | null; today: string }) 
 }
 
 const describe = (s: DatedSession | null) =>
-  s ? `${s.race ? s.race.name : SESSION_LABELS[s.type]} ${sessionSize(s.durationS, s.distanceM)}` : "Repos";
+  s ? `${sessionName(s)} ${sessionSize(s.durationS, s.distanceM)}` : "Repos";
 
 function Preview({ preview }: { preview: RacePreview }) {
   return (

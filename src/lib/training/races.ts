@@ -2,6 +2,7 @@
 //
 // Rien n'est écrit dans le plan : l'effet est recalculé à chaque lecture. Supprimer ou déplacer
 // une course remet donc d'elle-même les séances d'origine.
+import { addDays } from "../dates";
 import { formatDuration } from "../format";
 import { paceHint, type SessionType } from "./generate";
 import { round5min, roundHalfKm } from "./pace";
@@ -28,6 +29,8 @@ export type DatedSession = {
   description: string | null;
   /** Renseigné pour une course secondaire (la principale fait partie du plan). */
   race?: { id: number; name: string; targetTimeS: number | null };
+  /** Séance de préparation, la veille d'une course. */
+  eve?: boolean;
 };
 
 /** Jours entre deux dates YYYY-MM-DD (positif si `b` est après `a`). */
@@ -136,16 +139,56 @@ function recoverFromPast(sessions: DatedSession[], race: SecondaryRace): DatedSe
   return sessions.flatMap((s) => (s.type === "course" ? s : (recover(s, race, dayDiff(race.date, s.date)) ?? [])));
 }
 
-/** Séances du plan une fois les courses secondaires intégrées (celles d'après le plan sont ignorées). */
+/** Séance de la veille : réveiller les jambes sans les fatiguer. */
+const EVE_S = 20 * 60;
+/** Identifiant d'une séance de veille ajoutée : loin de ceux des courses secondaires, unique par course. */
+const EVE_ID = -500_000;
+
+/**
+ * Ajoute une courte séance la veille de chaque course. Elle remplace celle de ce jour, ou le footing
+ * de l'avant-veille, pour ne pas courir trois jours de suite. `pace` : allure habituelle (s/km).
+ */
+function addEves(sessions: DatedSession[], races: SecondaryRace[], planStart: string, pace: number): DatedSession[] {
+  const courses = sessions.filter((s) => s.type === "course");
+  return courses
+    .reduce((out, course) => {
+      const date = addDays(course.date, -1);
+      const since = races.find((r) => r.id === course.race?.id)?.since ?? planStart;
+      // Encore en récupération d'une autre course (ou course ce jour-là) : repos.
+      const busy = [...courses, ...races].some((c) => {
+        const d = dayDiff(c.date, date);
+        return d >= 0 && d <= recoveryAfter(c.distanceM, false).restDays;
+      });
+      if (date < since || date < planStart || busy) return out;
+      const sameDay = out.find((s) => s.date === date);
+      const moved = sameDay ?? out.find((s) => s.type === "footing" && !s.eve && s.date === addDays(date, -1) && s.date >= since);
+      const name = course.race ? `« ${course.race.name} »` : "ta course principale";
+      const eve: DatedSession = {
+        id: moved?.id ?? EVE_ID + course.id,
+        date,
+        type: "footing",
+        durationS: EVE_S,
+        distanceM: roundHalfKm((EVE_S / pace) * 1000),
+        description: `Pour réveiller tes jambes avant ${name} : 15 min très faciles, puis 4 accélérations de 15 s, avec 1 min de trot entre chaque. Arrête-toi là, même si tu te sens bien.`,
+        eve: true,
+      };
+      return [...out.filter((s) => s !== moved), eve];
+    }, sessions)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Séances du plan une fois les courses secondaires et les veilles de course intégrées (les courses
+ * d'après le plan sont ignorées). `pace` : allure habituelle (s/km).
+ */
 export function applyRaces(
   sessions: DatedSession[],
   races: SecondaryRace[],
-  plan: { start: string; end: string },
+  plan: { start: string; end: string; pace: number },
 ): DatedSession[] {
-  return races
-    .filter((r) => r.date <= plan.end)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .reduce((out, r) => (r.date < plan.start ? recoverFromPast(out, r) : applyRace(out, r)), sessions);
+  const inPlan = races.filter((r) => r.date <= plan.end).sort((a, b) => a.date.localeCompare(b.date));
+  const merged = inPlan.reduce((out, r) => (r.date < plan.start ? recoverFromPast(out, r) : applyRace(out, r)), sessions);
+  return addEves(merged, inPlan, plan.start, plan.pace);
 }
 
 export type SessionChange = { date: string; before: DatedSession | null; after: DatedSession | null };
@@ -156,7 +199,7 @@ export function diffSessions(before: DatedSession[], after: DatedSession[]): Ses
   return dates.flatMap((date) => {
     const b = before.find((s) => s.date === date) ?? null;
     const a = after.find((s) => s.date === date) ?? null;
-    const same = a && b && a.type === b.type && a.durationS === b.durationS && a.distanceM === b.distanceM && a.race?.name === b.race?.name;
+    const same = a && b && a.type === b.type && a.durationS === b.durationS && a.distanceM === b.distanceM && a.race?.name === b.race?.name && a.eve === b.eve;
     return same ? [] : [{ date, before: b, after: a }];
   });
 }

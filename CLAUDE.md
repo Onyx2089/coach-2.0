@@ -66,9 +66,10 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et Stats : tout e
 
 **Courses** (`races.ts`)
 - Table `goals` : une seule course principale (`active = true`). `target_time_s` NULL = la finir. Changer la principale ne refait pas le plan : l'écran Plan le signale.
-- Les courses secondaires ne sont **pas écrites** dans `planned_sessions` : elles sont intégrées à la lecture, avec un `id` négatif dans `PlanView`. Elles remplacent la séance du jour et la sortie longue voisine (1 jour, 2 si la course fait au moins la moitié de sa distance), sinon la séance la plus proche. Veille : 35 min au plus. Pas de fractionné dans les 6 jours avant ; avec un temps visé, dernière séance courte. Les séances antérieures à l'ajout ne bougent pas.
+- Les courses secondaires ne sont **pas écrites** dans `planned_sessions` : elles sont intégrées à la lecture, avec un `id` négatif dans `PlanView`. Elles remplacent la séance du jour et la sortie longue voisine (1 jour, 2 si la course fait au moins la moitié de sa distance), sinon la séance la plus proche. Pas de fractionné dans les 6 jours avant ; avec un temps visé, dernière séance courte. Les séances antérieures à l'ajout ne bougent pas.
+- **Veille de course** (`addEves`, `eve: true` dans `PlanView`) : séance de 20 min avec 4 accélérations la veille de chaque course, principale comprise. Calculée à la lecture, jamais enregistrée. Elle remplace la séance de ce jour, sinon le footing de l'avant-veille, sinon elle s'ajoute. Pas de veille si une autre course vient d'avoir lieu (jours sans courir).
 - Récupération (`recoveryAfter`) : environ 1 jour sans courir par tranche de 5 km moins un, pas de fractionné pendant 0,7 jour par km (7 au moins avec un temps visé). Première moitié : 35 min au plus. Sortie longue réduite de 30 % dans la première moitié, ou si la course fait au moins 15 km. Une course courue avant le début du plan compte aussi.
-- Après la course principale, `recoveryPlan` ajoute 1 à 4 semaines à l'affichage (`PlanView.recovery`), jamais enregistrées.
+- Après la course principale, `recoveryPlan` ajoute 1 à 4 semaines à l'affichage (`PlanView.recovery`), jamais enregistrées. Les courses secondaires y sont intégrées aussi.
 
 **Zones** (`zones.ts`)
 - Garmin ne donne pas les limites des zones : elles sont retrouvées avec les courbes FC et le temps par zone des 15 dernières séances (erreur < 2 %).

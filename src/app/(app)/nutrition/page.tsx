@@ -6,7 +6,7 @@ import { dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm } from "@/lib/format";
 import { getNutritionPage, type FuelRace, type LastRun } from "@/lib/nutrition";
 import type { PlanSession } from "@/lib/plan";
-import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
+import { SESSION_LABELS, sessionDay, sessionName, sessionSize } from "@/lib/training/labels";
 import { drinkAfter, isDemanding, LIGHT_MEALS, racePrep, RECOVERY_MEALS, sessionFuel, type FuelStep } from "@/lib/training/nutrition";
 
 export const metadata: Metadata = { title: "Nutrition" };
@@ -82,7 +82,7 @@ function NextSession({ session: s, today }: { session: PlanSession | null; today
       ) : (
         <>
           <p className="text-xl font-bold">
-            {s.race?.name ?? SESSION_LABELS[s.type]} {sessionSize(s.targetDurationS, s.targetDistanceM)}
+            {sessionName(s)} {sessionSize(s.targetDurationS, s.targetDistanceM)}
             <span className="block text-base font-semibold text-ink-soft">
               <span className="inline-block first-letter:uppercase">{longDate(s.date)}</span>,{" "}
               {daysLeft(today, s.date)}
