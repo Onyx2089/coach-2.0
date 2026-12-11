@@ -9,6 +9,7 @@ import { getProgressPage, type ProgressPage as ProgressData } from "@/lib/progre
 import type { MonthTotals, RoadWeek, TrendPoint } from "@/lib/training/progress";
 import { sessionSize } from "@/lib/training/labels";
 import { ZONES_DAYS } from "@/lib/zones";
+import { Stats, StatsSkeleton } from "./stats";
 
 export const metadata: Metadata = { title: "Progression" };
 
@@ -21,13 +22,23 @@ const longDate = fmt({ day: "numeric", month: "long" });
 const shortDate = fmt({ day: "numeric", month: "short" });
 const monthName = fmt({ month: "long" });
 
-export default function ProgressPage() {
+export default function ProgressPage({ searchParams }: PageProps<"/progression">) {
   return (
     <main className="flex flex-col gap-6">
-      <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">LEVEL_UP</h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-4">
+        <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">LEVEL_UP</h1>
+        <a href="#stats" className="inline-flex min-h-11 items-center font-bold">
+          Voir mes stats ↓
+        </a>
+      </div>
       <Suspense fallback={<ProgressSkeleton />}>
         <Progress />
       </Suspense>
+      <section id="stats" aria-label="Stats" className="mt-4 flex scroll-mt-4 flex-col gap-6">
+        <Suspense fallback={<StatsSkeleton />}>
+          <Stats searchParams={searchParams} />
+        </Suspense>
+      </section>
     </main>
   );
 }

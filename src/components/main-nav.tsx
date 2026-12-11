@@ -20,7 +20,6 @@ const GROUPS = [
     title: "Séances",
     links: [
       { href: "/historique", label: "Historique" },
-      { href: "/ressenti", label: "Ressenti" },
       { href: "/rapports", label: "Rapports" },
     ],
   },
@@ -28,7 +27,6 @@ const GROUPS = [
     title: "Progrès",
     links: [
       { href: "/progression", label: "Progression" },
-      { href: "/stats", label: "Stats" },
       { href: "/records", label: "Records" },
     ],
   },
@@ -41,7 +39,8 @@ const closeMenu = () => document.getElementById(MENU_ID)?.hidePopover();
 function isCurrent(pathname: string | null, href: string) {
   if (pathname === null) return false;
   if (href === "/") return pathname === "/";
-  return pathname.startsWith(href) || (href === "/historique" && pathname.startsWith("/seance"));
+  // Séance et Ressenti ne sont pas dans le menu : ils s'ouvrent depuis une séance.
+  return pathname.startsWith(href) || (href === "/historique" && /^\/(seance|ressenti)/.test(pathname));
 }
 
 function NavItem({ href, label, pathname }: { href: string; label: string; pathname: string | null }) {

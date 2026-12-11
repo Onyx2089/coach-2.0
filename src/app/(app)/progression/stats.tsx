@@ -1,12 +1,8 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
 import Link from "next/link";
 import { LoadChart } from "@/components/load-chart";
 import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getStats, PERIODS, type HeatCell, type PeriodKey, type StatsData } from "@/lib/stats";
-
-export const metadata: Metadata = { title: "Stats" };
 
 const WEEKDAYS = ["", "LUNDI", "MARDI", "MERCREDI", "JEUDI", "VENDREDI", "SAMEDI", "DIMANCHE"];
 const HEAT = [
@@ -18,17 +14,8 @@ const HEAT = [
 ];
 const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
-export default function StatsPage({ searchParams }: PageProps<"/stats">) {
-  return (
-    <main className="flex flex-col gap-6">
-      <Suspense fallback={<StatsSkeleton />}>
-        <Stats searchParams={searchParams} />
-      </Suspense>
-    </main>
-  );
-}
-
-async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["searchParams"] }) {
+/** Seconde partie de l'écran Progression : les habitudes, sur la période choisie. */
+export async function Stats({ searchParams }: { searchParams: PageProps<"/progression">["searchParams"] }) {
   const { periode } = await searchParams;
   const period: PeriodKey = typeof periode === "string" && periode in PERIODS ? (periode as PeriodKey) : "6m";
   const data = await getStats(period);
@@ -36,14 +23,15 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">DATA_LAB</h1>
+        <h2 className="glitch font-display text-[32px] tracking-[2px] text-white">DATA_LAB</h2>
         <nav aria-label="Période" className="flex gap-2">
           {(Object.keys(PERIODS) as PeriodKey[]).map((k) => {
             const on = k === period;
             return (
               <Link
                 key={k}
-                href={k === "6m" ? "/stats" : `/stats?periode=${k}`}
+                href={k === "6m" ? "/progression" : `/progression?periode=${k}`}
+                scroll={false}
                 aria-current={on ? "page" : undefined}
                 className={`flex min-h-11 items-center border px-3.5 text-sm font-bold tracking-[2px] no-underline ${
                   on ? "border-cyan bg-cyan text-night hover:text-night" : "border-line text-ink hover:border-cyan hover:text-ink"
@@ -60,7 +48,7 @@ async function Stats({ searchParams }: { searchParams: PageProps<"/stats">["sear
 
       <div className="flex flex-wrap gap-5">
         <section className="panel min-w-0 flex-[1_1_440px] p-5" style={{ ["--glow" as string]: "var(--color-cyan)" }}>
-          <h2 className="font-display text-[15px] tracking-[3px] text-cyan">FORME vs FATIGUE</h2>
+          <h3 className="font-display text-[15px] tracking-[3px] text-cyan">FORME vs FATIGUE</h3>
           <LoadChart points={data.load} />
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <Legend color="var(--color-cyan)">Forme (charge moyenne 6 sem.)</Legend>
@@ -95,7 +83,7 @@ function Heatmap({ data }: { data: StatsData }) {
   return (
     <section className="border border-line bg-panel/80 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-        <h2 className="font-display text-[15px] tracking-[3px] text-cyan">COMMIT GRAPH // JOURS DE COURSE</h2>
+        <h3 className="font-display text-[15px] tracking-[3px] text-cyan">COMMIT GRAPH // JOURS DE COURSE</h3>
         <span className="text-[15px] text-ink-soft">
           {data.runCount} sortie{data.runCount > 1 ? "s" : ""} sur {data.weeks} semaines
         </span>
@@ -160,7 +148,7 @@ function Endurance({ data }: { data: StatsData }) {
 
   return (
     <section className="panel min-w-0 flex-[1_1_440px] p-5" style={{ ["--glow" as string]: "var(--color-pink)" }}>
-      <h2 className="font-display text-[15px] tracking-[3px] text-pink">ALLURE EN ENDURANCE</h2>
+      <h3 className="font-display text-[15px] tracking-[3px] text-pink">ALLURE EN ENDURANCE</h3>
       {months.length === 0 ? (
         <p className="mt-3 text-ink-soft">Aucun footing sur la période.</p>
       ) : (
@@ -246,11 +234,11 @@ function Total({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function StatsSkeleton() {
+export function StatsSkeleton() {
   return (
     <Loading label="Chargement des stats">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">DATA_LAB</h1>
+        <h2 className="glitch font-display text-[32px] tracking-[2px] text-white">DATA_LAB</h2>
         <div className="flex gap-2">
           {Object.values(PERIODS).map((p) => (
             <Ghost key={p.label} className="px-3.5">
@@ -262,7 +250,7 @@ function StatsSkeleton() {
 
       <section className="border border-line bg-panel/80 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-          <h2 className="font-display text-[15px] tracking-[3px] text-cyan">COMMIT GRAPH // JOURS DE COURSE</h2>
+          <h3 className="font-display text-[15px] tracking-[3px] text-cyan">COMMIT GRAPH // JOURS DE COURSE</h3>
           <span className="text-[15px]">
             <Txt n={26} />
           </span>
@@ -281,7 +269,7 @@ function StatsSkeleton() {
 
       <div className="flex flex-wrap gap-5">
         <section className="panel min-w-0 flex-[1_1_440px] p-5" style={{ ["--glow" as string]: "var(--color-cyan)" }}>
-          <h2 className="font-display text-[15px] tracking-[3px] text-cyan">FORME vs FATIGUE</h2>
+          <h3 className="font-display text-[15px] tracking-[3px] text-cyan">FORME vs FATIGUE</h3>
           <Block className="mt-3 h-[200px]" />
           <p className="mt-2 text-sm">
             <Txt n={90} />
@@ -291,7 +279,7 @@ function StatsSkeleton() {
           </p>
         </section>
         <section className="panel min-w-0 flex-[1_1_440px] p-5" style={{ ["--glow" as string]: "var(--color-pink)" }}>
-          <h2 className="font-display text-[15px] tracking-[3px] text-pink">ALLURE EN ENDURANCE</h2>
+          <h3 className="font-display text-[15px] tracking-[3px] text-pink">ALLURE EN ENDURANCE</h3>
           <p className="mt-2 font-display text-[28px] font-extrabold">
             <Txt n={5} />
           </p>

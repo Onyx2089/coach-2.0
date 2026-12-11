@@ -39,7 +39,7 @@ Le corps du rapport donne la vue d'ensemble, sans répéter chaque séance.
 
 ## 4. Écrans
 
-Rien n'est stocké pour Zones, Nutrition, Progression, Records et Stats : tout est calculé à la lecture, par des règles fixes, sans IA.
+Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calculé à la lecture, par des règles fixes, sans IA.
 
 | Route | Contenu |
 |---|---|
@@ -51,9 +51,8 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et Stats : tout e
 | `/rapports/AAAA-MM-JJ` | Rapport d'une semaine (daté du lundi). Régénérer, Envoyer par mail et la question à Claude sont désactivés |
 | `/historique?type=…&seance=…` | Séances filtrables, correction du type |
 | `/seance/<id>` | Carte, courbes, splits, zones FC, compte rendu automatique, compte rendu de Claude, ressenti |
-| `/ressenti?seance=<id>` | Noter une séance (par défaut la dernière) |
-| `/stats?periode=3m\|6m\|1a` | Jours de course, forme / fatigue, allure en endurance, totaux |
-| `/progression` | Route vers la course, temps estimés, mois comparés, VO2max |
+| `/ressenti?seance=<id>` | Noter une séance (par défaut la dernière). Pas dans le menu : s'ouvre depuis Séance et le rappel du Dashboard |
+| `/progression?periode=3m\|6m\|1a` | Route vers la course, temps estimés, mois comparés, VO2max, puis les stats sur la période choisie (`stats.tsx` : jours de course, forme / fatigue, allure en endurance, totaux). `/stats` y redirige |
 | `/records?succes=debloques\|en-cours` | Records personnels et succès |
 | `/config` | Clé Garmin, réglages du rapport (pas encore utilisés). Propriétaire seul |
 
