@@ -65,6 +65,8 @@ export type SyncResult = {
   fetched: number;
   runs: number;
   upserted: number;
+  /** Courses qui n'étaient pas encore en base. */
+  added: number;
   /** Séances dont le détail (tracé, splits, courbes) vient d'être récupéré. */
   detailed: number;
   /** Séances dont le détail reste à récupérer (budget de temps dépassé). */
@@ -114,6 +116,7 @@ export async function syncGarmin({ days = 14 }: { days?: number } = {}): Promise
   const runs = list.filter(isRun);
 
   let upserted = 0;
+  let added = 0;
   if (runs.length) {
     const rows = runs.map(toActivityRow);
     // On ne réécrit pas `type` ni `claude_note` : ils peuvent avoir été corrigés ou enrichis.
@@ -137,8 +140,10 @@ export async function syncGarmin({ days = 14 }: { days?: number } = {}): Promise
           updatedAt: sql`now()`,
         },
       })
-      .returning({ id: activities.id });
+      // `xmax` vaut 0 pour une ligne ajoutée, autre chose pour une ligne mise à jour.
+      .returning({ isNew: sql<boolean>`(xmax = 0)` });
     upserted = res.length;
+    added = res.filter((r) => r.isNew).length;
   }
 
   await db
@@ -152,6 +157,7 @@ export async function syncGarmin({ days = 14 }: { days?: number } = {}): Promise
     fetched: list.length,
     runs: runs.length,
     upserted,
+    added,
     detailed: details.detailed,
     detailsPending: details.pending,
     from: ymd(from),

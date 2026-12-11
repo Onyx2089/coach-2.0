@@ -19,8 +19,8 @@ export async function syncNow(): Promise<SyncState> {
     return {
       ok: true,
       message:
-        (result.runs
-          ? `${result.runs} course${result.runs > 1 ? "s" : ""} synchronisée${result.runs > 1 ? "s" : ""}`
+        (result.added
+          ? `${result.added} nouvelle${result.added > 1 ? "s" : ""} course${result.added > 1 ? "s" : ""}`
           : "Aucune nouvelle course") +
         (result.detailed ? ` · ${result.detailed} détail${result.detailed > 1 ? "s" : ""} récupéré${result.detailed > 1 ? "s" : ""}` : "") +
         (result.detailsPending ? ` · ${result.detailsPending} restant${result.detailsPending > 1 ? "s" : ""}, relance la synchro` : ""),
