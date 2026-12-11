@@ -109,6 +109,9 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 - **Titres** : majuscules, lettres espacées, effet glitch (classe `glitch`), style `LEVEL_UP`, `HALL_OF_FAME`.
 - **Accessibilité** : cibles cliquables ≥ 44 px, vrais `<button>` / `<a>` / `<label>`.
 
+- **Logo** : `src/app/icon.svg` (C blanc glitch, « 2.0 » rose), aussi favicon. Les PNG (`src/app/apple-icon.png`, `public/icons/`) et `favicon.ico` en sont tirés : les refaire tous si le logo change.
+- **Écran d'accueil** : `src/app/manifest.ts` (Android) et `appleWebApp` dans `src/app/layout.tsx` (iPhone) ouvrent le site en plein écran, sans bouton Retour. Chaque écran doit donc garder un lien pour revenir.
+
 ## 6. Données
 
 Le schéma commenté est dans `src/db/schema.ts`. À savoir en plus :
@@ -126,7 +129,7 @@ Le schéma commenté est dans `src/db/schema.ts`. À savoir en plus :
 
 ## 7. Accès et sécurité
 
-- **Connexion** : mot de passe `APP_PASSWORD` → cookie signé (HMAC, `SESSION_SECRET`, 30 jours). Seules routes publiques : `/login` et `/api/cron/*` (protégées par `Authorization: Bearer $CRON_SECRET`, envoyé par Vercel Cron).
+- **Connexion** : mot de passe `APP_PASSWORD` → cookie signé (HMAC, `SESSION_SECRET`, 30 jours). Seules routes publiques : `/login`, `/manifest.webmanifest` (nom et icône) et `/api/cron/*` (protégées par `Authorization: Bearer $CRON_SECRET`, envoyé par Vercel Cron).
 - **Invités** : second champ sur `/login`, lecture seule, sans Config. « MODE INVITÉ » s'affiche sous l'en-tête de tous les écrans (`src/app/(app)/layout.tsx`). Mot de passe : variable `GUEST_PASSWORD`. Le changer déconnecte tous les invités ; sans elle, l'accès invité est fermé. Le proxy refuse à un invité toute requête autre que GET ou HEAD. Cacher certaines informations (GPS, ressentis…) : à voir plus tard avec l'utilisateur.
 - **Anti-force brute** (`src/lib/login-limit.ts`, table `login_attempts`) : 5 essais par IP et par mode (propriétaire, invité) sur 15 min, comptés **avant** de vérifier le mot de passe. IP stockée en HMAC. Si la base ne répond pas, la connexion est refusée.
 - **RLS** activée sur toutes les tables : l'API REST publique de Supabase ne voit rien.

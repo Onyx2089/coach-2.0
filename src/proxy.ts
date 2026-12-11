@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, sessionRole } from "@/lib/session";
 
 // Tout le site est privé, sauf la page de connexion et les routes du cron
-// (protégées par leur propre secret CRON_SECRET).
-const PUBLIC_PATHS = ["/login"];
+// (protégées par leur propre secret CRON_SECRET). Le navigateur demande le manifeste sans cookie :
+// il est public et ne contient que le nom et l'icône.
+const PUBLIC_PATHS = ["/login", "/manifest.webmanifest"];
 const PUBLIC_PREFIXES = ["/api/cron/"];
 
 export function proxy(request: NextRequest) {

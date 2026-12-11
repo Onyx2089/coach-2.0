@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Orbitron, Rajdhani, Share_Tech_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -24,7 +24,11 @@ export const metadata: Metadata = {
   title: { default: "Coach 2.0", template: "%s · Coach 2.0" },
   description: "Suivi de course Garmin et comptes rendus hebdo par Claude.",
   robots: { index: false, follow: false },
+  // iPhone : plein écran depuis l'écran d'accueil (Android lit manifest.ts).
+  appleWebApp: { capable: true, title: "Coach 2.0", statusBarStyle: "black" },
 };
+
+export const viewport: Viewport = { themeColor: "#0A0820" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
