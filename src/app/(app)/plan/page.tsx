@@ -127,7 +127,7 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
                   Un nouveau plan remplace celui-ci et repart de ta forme actuelle. Les séances déjà passées cette
                   semaine sont gardées, et tes courses Garmin restent intactes.
                 </p>
-                <PlanForm days={plan.days} longDay={plan.longDay} raceDate={goal.raceDate} start={start} replaces />
+                <PlanForm days={plan.days} longDay={plan.longDay} raceDate={goal.raceDate} start={start} replaces outdated={goalChanged} />
               </details>
             </OwnerOnly>
           )}

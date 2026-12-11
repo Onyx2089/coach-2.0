@@ -17,6 +17,7 @@ export function PlanForm({
   raceDate,
   start,
   replaces = false,
+  outdated = false,
 }: {
   days: number[];
   longDay: number;
@@ -24,12 +25,18 @@ export function PlanForm({
   start: { min: string; max: string; suggested: string };
   /** Un plan existe déjà : demander confirmation avant de le remplacer. */
   replaces?: boolean;
+  /** La course principale a changé : refaire le plan est utile même sans toucher au formulaire. */
+  outdated?: boolean;
 }) {
   const [state, action, pending] = useActionState(createPlanAction, {});
   const [picked, setPicked] = useState(days);
   const [long, setLong] = useState(longDay);
   const [from, setFrom] = useState(start.suggested);
   const draft = from >= start.min && from <= start.max ? draftPlan(raceDate, from, picked) : null;
+  // On compare la première séance, pas la date saisie : deux dates peuvent donner le même plan.
+  const sameDays = picked.length === days.length && picked.every((d) => days.includes(d));
+  const sameStart = draft !== null && draft.firstDay === draftPlan(raceDate, start.suggested, days)?.firstDay;
+  const unchanged = replaces && !outdated && sameDays && long === longDay && sameStart;
 
   // Après l'hydratation, l'envoi passe par ici : React viderait sinon les champs.
   const form = useRef<HTMLFormElement>(null);
@@ -110,12 +117,22 @@ export function PlanForm({
         </div>
         <button
           type="submit"
-          disabled={pending}
-          className="min-h-11 cursor-pointer bg-pink px-6 text-sm font-bold tracking-[2px] text-night shadow-[0_0_14px_var(--color-pink)] disabled:cursor-wait disabled:opacity-60"
+          disabled={pending || unchanged}
+          aria-describedby={unchanged ? "plan-inchange" : undefined}
+          className={`min-h-11 cursor-pointer px-6 text-sm font-bold tracking-[2px] ${
+            unchanged
+              ? "border border-pink/70 bg-pink/25 text-pink-light disabled:cursor-not-allowed"
+              : "bg-pink text-night shadow-[0_0_14px_var(--color-pink)] disabled:cursor-wait disabled:opacity-60"
+          }`}
         >
           {pending ? "CRÉATION…" : replaces ? "REMPLACER LE PLAN" : "CRÉER LE PLAN"}
         </button>
       </div>
+      {unchanged && (
+        <p id="plan-inchange" className="text-sm text-ink-soft">
+          Change tes jours, la date de début ou la sortie longue pour pouvoir remplacer le plan.
+        </p>
+      )}
       {draft && (
         <p>
           Première séance : <strong>{fullDay.format(dayAsDate(draft.firstDay))}</strong>
