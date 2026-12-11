@@ -9,6 +9,7 @@ import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getPlanPage, type PlanGoal, type PlanPage as PlanData, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
 import { getZones, sessionTarget } from "@/lib/zones";
+import { easyWarning } from "@/lib/training/analysis";
 import { PlanForm } from "./plan-form";
 
 export const metadata: Metadata = { title: "Plan" };
@@ -481,6 +482,15 @@ async function SessionTarget({ session }: { session: PlanSession }) {
   );
 }
 
+/** Séance facile courue trop vite : simple remarque juste au-dessus de la limite, alerte au-delà. */
+async function IntensityNote({ run }: { run: NonNullable<PlanSession["run"]> }) {
+  if (run.easyPct === null || run.hardPct === null) return null;
+  const warning = easyWarning({ easyPct: run.easyPct, hardPct: run.hardPct, avgHr: run.avgHr }, (await getZones()).limits);
+  if (!warning) return null;
+  const color = warning.tone === "alerte" ? "border-pink bg-pink/[0.07]" : "border-yellow bg-yellow/[0.07]";
+  return <p className={`border-l-[3px] px-3 py-2 ${color}`}>{warning.text}</p>;
+}
+
 function SessionDetail({ session: s, isNext, today }: { session: PlanSession; isNext: boolean; today: string }) {
   const color = s.state === "manque" ? "var(--color-pink)" : s.race ? "var(--color-violet-light)" : TYPE_COLOR[s.type];
   const easy = s.type === "footing" || s.type === "sortie_longue";
@@ -519,10 +529,10 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
             {s.run.distanceM > 0 && ` (${formatPace(s.run.durationS / (s.run.distanceM / 1000))} /km)`}
             {s.run.date !== s.date && `, ${sessionDay(s.run.date).toLowerCase()}`}
           </p>
-          {easy && s.run.hardPct !== null && s.run.hardPct > 30 && (
-            <p className="border-l-[3px] border-pink bg-pink/[0.07] px-3 py-2">
-              Trop intense pour une séance facile : {s.run.hardPct} % du temps en zones 4 et 5. Ralentis la prochaine fois.
-            </p>
+          {easy && (
+            <Suspense fallback={null}>
+              <IntensityNote run={s.run} />
+            </Suspense>
           )}
           <Link
             href={`/seance/${s.run.id}`}

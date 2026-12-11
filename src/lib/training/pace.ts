@@ -10,11 +10,12 @@ const MIN_RUN_M = 1500;
 
 /** Séances rythmées enregistrées comme footings : « 7 x 30s/30s », « 10 x 400 m »… */
 const INTERVALS = /\d+\s*[x×]\s*\d+/i;
+export const isIntervals = (name: string | null) => INTERVALS.test(name ?? "");
 
 /** Allure médiane (s/km) des derniers footings, du plus récent au plus ancien, sans fractionné ni échauffement. */
 export function usualPace(runs: PacedRun[]): number {
   const paces = runs
-    .filter((r) => r.paceSPerKm && r.distanceM >= MIN_RUN_M && !INTERVALS.test(r.name ?? ""))
+    .filter((r) => r.paceSPerKm && r.distanceM >= MIN_RUN_M && !isIntervals(r.name))
     .slice(0, SAMPLE)
     .map((r) => r.paceSPerKm!)
     .sort((a, b) => a - b);

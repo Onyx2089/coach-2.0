@@ -7,11 +7,14 @@ import { NeonMap } from "@/components/neon-map";
 import { RunCharts } from "@/components/run-charts";
 import { OwnerOnly } from "@/components/owner-only";
 import { HrZones, RunTypeForm } from "@/components/run-details";
+import { RefreshButton } from "@/components/refresh-button";
 import { Block, Loading, times, Txt } from "@/components/skeleton";
+import { getAnalysis } from "@/lib/analysis";
 import { getFeeling } from "@/lib/feeling";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { RUN_TYPES } from "@/lib/history";
 import { getRunPage, type RunPage } from "@/lib/run";
+import type { Tone } from "@/lib/training/analysis";
 import type { Feeling } from "@/lib/training/feeling";
 
 export const metadata: Metadata = { title: "Séance" };
@@ -77,6 +80,10 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
 
       <FeelingPanel runId={run.id} feeling={feeling} />
 
+      <Suspense fallback={<AnalysisSkeleton />}>
+        <AnalysisPanel runId={run.id} />
+      </Suspense>
+
       <div className="flex flex-wrap gap-5">
         <section className="min-w-0 flex-[1_1_420px] border border-cyan bg-[#070618] p-[18px] shadow-[0_0_18px_color-mix(in_srgb,var(--color-cyan)_27%,transparent)]">
           <h2 className="mb-2.5 font-display text-[15px] tracking-[3px] text-cyan">TRACÉ GPS</h2>
@@ -123,6 +130,79 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
         </section>
       </div>
     </>
+  );
+}
+
+const TONE: Record<Tone, string> = {
+  ok: "var(--color-green)",
+  attention: "var(--color-yellow)",
+  alerte: "var(--color-pink)",
+  info: "var(--color-cyan)",
+};
+const timeFmt = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/Paris" });
+
+/** Analyse par des règles fixes (src/lib/training/analysis.ts), sans IA. */
+async function AnalysisPanel({ runId }: { runId: number }) {
+  const result = await getAnalysis(runId);
+  if (!result) return null;
+  const { analysis: a, at } = result;
+  return (
+    <section className="panel-plain p-[18px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+        <h2 className="font-display text-[15px] tracking-[3px] text-cyan">ANALYSE // AUTO</h2>
+        <RefreshButton label="RÉGÉNÉRER" pendingLabel="CALCUL…" />
+      </div>
+      <p className="mt-2 text-xl font-bold" style={{ color: TONE[a.tone] }}>
+        {a.title}
+      </p>
+      <p className="mt-1 text-lg leading-snug">{a.advice}</p>
+      {a.points.length > 0 && (
+        <dl className="mt-4 grid gap-x-6 gap-y-3 md:grid-cols-2">
+          {a.points.map((p) => (
+            <div key={p.label} className="border-l-[3px] pl-3" style={{ borderColor: TONE[p.tone] }}>
+              <dt className="text-[13px] font-semibold tracking-[2px] text-ink-soft uppercase">{p.label}</dt>
+              <dd className="leading-snug">{p.text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="mt-4 text-xs text-ink-soft">
+        Calculée à <span role="status">{timeFmt.format(at)}</span> par des règles fixes, sans IA, avec ton plan, tes zones et
+        ton ressenti du moment.
+      </p>
+    </section>
+  );
+}
+
+function AnalysisSkeleton() {
+  return (
+    <section className="panel-plain p-[18px]" aria-busy="true">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+        <h2 className="font-display text-[15px] tracking-[3px] text-cyan">ANALYSE // AUTO</h2>
+        <Block className="h-11 w-[130px]" />
+      </div>
+      <p className="mt-2 text-xl font-bold">
+        <Txt n={16} />
+      </p>
+      <p className="mt-1 text-lg leading-snug">
+        <Txt n={80} />
+      </p>
+      <div className="mt-4 grid gap-x-6 gap-y-3 md:grid-cols-2">
+        {times(4, (i) => (
+          <div key={i} className="border-l-[3px] border-line pl-3">
+            <p className="text-[13px] tracking-[2px]">
+              <Txt n={10} />
+            </p>
+            <p className="leading-snug">
+              <Txt n={120} />
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-xs">
+        <Txt n={110} />
+      </p>
+    </section>
   );
 }
 
@@ -294,6 +374,7 @@ function SessionSkeleton() {
           <Txt n={18} />
         </p>
       </section>
+      <AnalysisSkeleton />
       <div className="flex flex-wrap gap-5">
         <section className="min-w-0 flex-[1_1_420px] border border-cyan bg-[#070618] p-[18px]">
           <h2 className={`mb-2.5 ${title} text-cyan`}>TRACÉ GPS</h2>

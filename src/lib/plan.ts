@@ -37,7 +37,8 @@ export type PlanSession = {
     distanceM: number;
     durationS: number;
     avgHr: number | null;
-    /** Part du temps passée en zones 4 et 5, en %. */
+    /** Part du temps passée en zones 1 et 2, puis en zones 4 et 5, en %. */
+    easyPct: number | null;
     hardPct: number | null;
   } | null;
 };
@@ -277,6 +278,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
               distanceM: run.distanceM,
               durationS: run.durationS,
               avgHr: run.avgHr,
+              easyPct: z && total > 0 ? Math.round((((z.z1 ?? 0) + (z.z2 ?? 0)) / total) * 100) : null,
               hardPct: z && total > 0 ? Math.round((((z.z4 ?? 0) + (z.z5 ?? 0)) / total) * 100) : null,
             }
           : null,
