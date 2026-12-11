@@ -9,7 +9,7 @@ export type RunType = (typeof activities.$inferSelect)["type"];
 export const RUN_TYPES: { key: RunType; label: string; color: string }[] = [
   { key: "footing", label: "Footing", color: "var(--color-cyan)" },
   { key: "fractionne", label: "Fractionné", color: "var(--color-pink)" },
-  { key: "sortie_longue", label: "Sortie longue", color: "var(--color-yellow)" },
+  { key: "sortie_longue", label: "Sortie longue", color: "var(--color-orange)" },
   { key: "course", label: "Course", color: "var(--color-green)" },
   { key: "autre", label: "Autre", color: "var(--color-ink-soft)" },
 ];

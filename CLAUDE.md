@@ -101,10 +101,10 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 - **Couleurs** (variables dans `src/app/globals.css`) :
   - cyan `#22E4FF` : accent principal, footing
   - rose `#FF2E97` : Claude, fractionné, alertes
-  - jaune `#FFD23F` : sortie longue, records
+  - jaune `#FFD23F` : course principale, records ; orange `#FF7A3D` : sortie longue
   - vert `#4ADE80` : connecté ; violet `#B04BFF` : zone 3
   - texte `#E9E6FF`, texte secondaire `#B7B2E0`, bordures `#3A3470`
-  - séances du Plan, teintes douces : footing `#9AF3FF`, sortie longue `#FFE79C`, fractionné `#FF9FD0` (pointillé = prévu, fond coloré + ✓ = fait)
+  - séances du Plan, teintes douces : footing `#9AF3FF`, sortie longue `#FFA06B`, fractionné `#FF9FD0` (pointillé = prévu, fond coloré + ✓ = fait)
 - **Typo** : Orbitron (titres, chiffres), Rajdhani (texte), Share Tech Mono (terminal).
 - **Titres** : majuscules, lettres espacées, effet glitch (classe `glitch`), style `LEVEL_UP`, `HALL_OF_FAME`.
 - **Accessibilité** : cibles cliquables ≥ 44 px, vrais `<button>` / `<a>` / `<label>`.

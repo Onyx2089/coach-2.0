@@ -162,7 +162,7 @@ function TodayLine({ plan, race }: { plan: PlanView; race: PlanData["nextRace"] 
 function Legend() {
   const items = [
     { label: "Footing", cls: "bg-cyan-light" },
-    { label: "Sortie longue", cls: "bg-yellow-light" },
+    { label: "Sortie longue", cls: "bg-orange-light" },
     { label: "Fractionné", cls: "bg-pink-light" },
     { label: "Course principale", cls: "bg-yellow shadow-[0_0_8px_var(--color-yellow)]" },
     { label: "Course secondaire", cls: "bg-violet-light shadow-[0_0_8px_var(--color-violet)]" },
@@ -243,7 +243,7 @@ const STATE_LABEL = { fait: "faite", prevu: "prévue", attente: "en attente de s
 /** Teintes douces, de la même famille que les types de séance de l'Historique. */
 const TYPE_COLOR: Record<PlanSession["type"], string> = {
   footing: "var(--color-cyan-light)",
-  sortie_longue: "var(--color-yellow-light)",
+  sortie_longue: "var(--color-orange-light)",
   fractionne: "var(--color-pink-light)",
   course: "var(--color-yellow)",
   autre: "var(--color-ink-soft)",

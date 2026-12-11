@@ -23,7 +23,7 @@ const PINK = "var(--color-pink)";
 const RUN_TYPES: Record<RunType, { label: string; color: string }> = {
   footing: { label: "Footing", color: CYAN },
   fractionne: { label: "Fractionné", color: PINK },
-  sortie_longue: { label: "Sortie longue", color: "var(--color-yellow)" },
+  sortie_longue: { label: "Sortie longue", color: "var(--color-orange)" },
   course: { label: "Course", color: "var(--color-violet)" },
   autre: { label: "Autre", color: "var(--color-ink-soft)" },
 };
