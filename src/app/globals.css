@@ -34,8 +34,9 @@
     scrollbar-gutter: stable;
   }
 
-  /* Menu ouvert (main-nav.tsx) : la page derrière ne défile plus. */
-  html:has(#menu-principal:popover-open) {
+  /* Menu (main-nav.tsx) ou fenêtre de confirmation ouverts : la page derrière ne défile plus. */
+  html:has(#menu-principal:popover-open),
+  html:has(dialog[open]) {
     overflow: hidden;
   }
 

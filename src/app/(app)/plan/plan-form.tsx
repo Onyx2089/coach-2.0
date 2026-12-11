@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 import { dayAsDate } from "@/lib/dates";
 import { draftPlan } from "@/lib/training/draft";
 import { createPlanAction } from "./actions";
@@ -16,13 +16,14 @@ export function PlanForm({
   longDay,
   raceDate,
   start,
-  submitLabel,
+  replaces = false,
 }: {
   days: number[];
   longDay: number;
   raceDate: string;
   start: { min: string; max: string; suggested: string };
-  submitLabel: string;
+  /** Un plan existe déjà : demander confirmation avant de le remplacer. */
+  replaces?: boolean;
 }) {
   const [state, action, pending] = useActionState(createPlanAction, {});
   const [picked, setPicked] = useState(days);
@@ -31,14 +32,25 @@ export function PlanForm({
   const draft = from >= start.min && from <= start.max ? draftPlan(raceDate, from, picked) : null;
 
   // Après l'hydratation, l'envoi passe par ici : React viderait sinon les champs.
+  const form = useRef<HTMLFormElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const send = () => {
+    const data = new FormData(form.current!);
+    startTransition(() => action(data));
+  };
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    startTransition(() => action(data));
+    if (replaces) dialog.current?.showModal();
+    else send();
+  };
+  const confirm = () => {
+    dialog.current?.close();
+    send();
   };
 
   return (
-    <form action={action} onSubmit={submit} className="flex flex-col gap-4">
+    // Sans `action` pour un remplacement : avant l'hydratation, il partirait sans confirmation.
+    <form ref={form} action={replaces ? undefined : action} onSubmit={submit} className="flex flex-col gap-4">
       <fieldset>
         <legend className="mb-2 text-sm font-bold tracking-[2px] text-ink-soft">JOURS DE COURSE (2 À 5)</legend>
         <div className="flex flex-wrap gap-2">
@@ -101,7 +113,7 @@ export function PlanForm({
           disabled={pending}
           className="min-h-11 cursor-pointer bg-pink px-6 text-sm font-bold tracking-[2px] text-night shadow-[0_0_14px_var(--color-pink)] disabled:cursor-wait disabled:opacity-60"
         >
-          {pending ? "CRÉATION…" : submitLabel}
+          {pending ? "CRÉATION…" : replaces ? "REMPLACER LE PLAN" : "CRÉER LE PLAN"}
         </button>
       </div>
       {draft && (
@@ -113,6 +125,49 @@ export function PlanForm({
       <p role="status" className={`text-sm empty:hidden ${state.ok === false ? "text-pink" : "text-green"}`}>
         {pending ? "" : state.message}
       </p>
+      {replaces && (
+        <dialog
+          ref={dialog}
+          aria-labelledby="refaire-titre"
+          aria-describedby="refaire-texte"
+          className="panel m-auto w-[min(460px,calc(100vw-40px))] bg-panel p-6 text-ink [--glow:var(--color-pink)] backdrop:bg-night/80"
+        >
+          <h2 id="refaire-titre" className="font-display text-base tracking-[3px] text-pink">
+            REFAIRE // LE PLAN ?
+          </h2>
+          <div id="refaire-texte" className="mt-4 flex flex-col gap-3 leading-snug">
+            <p>
+              Ton plan actuel sera remplacé
+              {draft && (
+                <>
+                  . Le nouveau commence le <strong>{fullDay.format(dayAsDate(draft.firstDay))}</strong>
+                </>
+              )}
+              .
+            </p>
+            <p className="text-ink-soft">
+              Les séances déjà passées cette semaine et tes courses Garmin sont gardées. Le reste du plan est
+              recalculé, et tu ne pourras pas revenir en arrière.
+            </p>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              className="min-h-11 cursor-pointer border border-line px-5 text-sm font-bold tracking-[2px] text-ink hover:border-cyan"
+            >
+              ANNULER
+            </button>
+            <button
+              type="button"
+              onClick={confirm}
+              className="min-h-11 cursor-pointer bg-pink px-5 text-sm font-bold tracking-[2px] text-night"
+            >
+              REMPLACER
+            </button>
+          </div>
+        </dialog>
+      )}
     </form>
   );
 }

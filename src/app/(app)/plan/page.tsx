@@ -123,9 +123,10 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
                   CHANGER MES JOURS OU REFAIRE LE PLAN
                 </summary>
                 <p className="mt-2 mb-4 text-ink-soft">
-                  Un nouveau plan remplace celui-ci et repart de ta forme actuelle. Tes courses Garmin restent intactes.
+                  Un nouveau plan remplace celui-ci et repart de ta forme actuelle. Les séances déjà passées cette
+                  semaine sont gardées, et tes courses Garmin restent intactes.
                 </p>
-                <PlanForm days={plan.days} longDay={plan.longDay} raceDate={goal.raceDate} start={start} submitLabel="REMPLACER LE PLAN" />
+                <PlanForm days={plan.days} longDay={plan.longDay} raceDate={goal.raceDate} start={start} replaces />
               </details>
             </OwnerOnly>
           )}
@@ -218,7 +219,7 @@ function Create({ goal, start }: { goal: PlanGoal; start: PlanData["start"] }) {
       <p className="text-ink-soft">
         Trois jours par semaine suffisent pour un premier semi. Laisse si possible un jour de repos entre deux séances.
       </p>
-      <PlanForm days={DEFAULT_DAYS} longDay={7} raceDate={goal.raceDate} start={start} submitLabel="CRÉER LE PLAN" />
+      <PlanForm days={DEFAULT_DAYS} longDay={7} raceDate={goal.raceDate} start={start} />
       <p className="text-sm text-ink-soft">
         Ce plan est une base générale, pas un avis médical. En cas de douleur ou de doute, vois un médecin avant de
         continuer.

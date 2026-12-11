@@ -29,5 +29,14 @@ export function draftPlan(raceDate: string, from: string, days: number[]): PlanD
   return weeks >= MIN_WEEKS ? { startDate, weeks, firstDay: first } : null;
 }
 
+/**
+ * Semaines à ajouter devant un nouveau plan pour y garder la semaine en cours (`monday`) : 0 s'il
+ * commence cette semaine, 1 s'il commence la suivante, null s'il commence plus tard.
+ */
+export function weeksToCurrent(startDate: string, monday: string): 0 | 1 | null {
+  if (startDate === monday) return 0;
+  return startDate === addDays(monday, 7) ? 1 : null;
+}
+
 /** Dernier jour où commencer un plan pour cette course. */
 export const latestStart = (raceDate: string) => addDays(mondayOf(raceDate), -7 * (MIN_WEEKS - 1) + 6);

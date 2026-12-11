@@ -5,7 +5,7 @@ import { OwnerOnly } from "@/components/owner-only";
 import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { SyncButton } from "@/components/sync-button";
 import { getRunToRate, type FeelingRun } from "@/lib/feeling";
-import { getPlan, type PlanView } from "@/lib/plan";
+import { getPlan, type PlanSession, type PlanView } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
 import { getDashboard, type DashboardData, type DashboardRun, type RunType } from "@/lib/dashboard";
 import { parisDay } from "@/lib/dates";
@@ -53,8 +53,9 @@ export default function DashboardPage() {
 
 async function Dashboard() {
   const [data, plan, toRate] = await Promise.all([getDashboard(), getPlan(), getRunToRate()]);
+  const week = plan?.weeks.find((w) => w.number === plan.currentWeek);
   return (
-    <DashboardView data={data} sessionsPlanned={plan?.weeks.find((w) => w.number === plan.currentWeek)?.sessions.length || null}>
+    <DashboardView data={data} planned={week?.sessions ?? []}>
       <OwnerOnly>
         {plan?.adjustment && <Adjustment {...plan.adjustment} />}
         {toRate && <RateRun run={toRate} />}
@@ -146,17 +147,21 @@ function NextSession({ plan, hasGoal }: { plan: PlanView | null; hasGoal: boolea
 
 function DashboardView({
   data,
-  sessionsPlanned,
+  planned,
   children,
 }: {
   data: DashboardData;
-  /** Séances prévues cette semaine, courses et récupération comprises. */
-  sessionsPlanned: number | null;
+  /** Séances prévues cette semaine, courses comprises. */
+  planned: PlanSession[];
   children: ReactNode;
 }) {
   const { kpis, goal } = data;
   const cur = kpis.current;
   const prev = kpis.previous;
+  // Les séances prévues qui sont faites, pas toutes les courses : une sortie en plus ne remplit pas le plan.
+  const done = planned.filter((s) => s.state === "fait").length;
+  const missed = planned.filter((s) => s.state === "manque").length;
+  const toDo = planned.length - done - missed;
 
   const kpiCards = [
     {
@@ -169,11 +174,13 @@ function DashboardView({
     },
     {
       label: "Séances",
-      value: sessionsPlanned ? `${cur.sessions} / ${sessionsPlanned}` : String(cur.sessions),
-      delta: sessionsPlanned
-        ? cur.sessions >= sessionsPlanned
-          ? "Objectif OK"
-          : `${sessionsPlanned - cur.sessions} à faire`
+      value: planned.length ? `${done} / ${planned.length}` : String(cur.sessions),
+      delta: planned.length
+        ? toDo
+          ? `${toDo} à faire`
+          : missed
+            ? `${missed} manquée${missed > 1 ? "s" : ""}`
+            : "Objectif OK"
         : prev
           ? `${prev.sessions} sem. dernière`
           : "—",
