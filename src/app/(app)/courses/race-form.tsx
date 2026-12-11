@@ -15,10 +15,10 @@ const field =
 const labelCls = "text-sm font-bold tracking-[2px] text-ink-soft";
 const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
-const toValues = (r: Race | null) => ({
+const toValues = (r: Race | null, distanceM?: number) => ({
   name: r?.name ?? "",
   date: r?.date ?? "",
-  distance: r ? nf.format(r.distanceM / 1000) : "",
+  distance: (r?.distanceM ?? distanceM) ? nf.format((r?.distanceM ?? distanceM!) / 1000) : "",
   priority: r ? (r.main ? "principale" : "secondaire") : "",
   goal: r?.targetTimeS ? "temps" : "finir",
   h: r?.targetTimeS ? String(Math.floor(r.targetTimeS / 3600)) : "",
@@ -27,9 +27,10 @@ const toValues = (r: Race | null) => ({
 });
 type Values = ReturnType<typeof toValues>;
 
-export function RaceForm({ race, today }: { race: Race | null; today: string }) {
+/** `distanceM` : distance déjà choisie pour une nouvelle course. */
+export function RaceForm({ race, distanceM, today }: { race: Race | null; distanceM?: number; today: string }) {
   const router = useRouter();
-  const [v, setV] = useState<Values>(() => toValues(race));
+  const [v, setV] = useState<Values>(() => toValues(race, distanceM));
   // L'aperçu ne vaut que pour ce qui a été envoyé : toute modification le masque.
   const [stale, setStale] = useState(false);
   const [state, run, pending] = useActionState(async (prev: RaceFormState, data: FormData) => {

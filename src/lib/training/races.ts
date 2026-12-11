@@ -204,6 +204,11 @@ export function diffSessions(before: DatedSession[], after: DatedSession[]): Ses
   });
 }
 
+/** Jours à garder libres avant et après la course principale. */
+export const MAIN_RACE_GAP = 14;
+/** Au-delà de cette fois la plus longue sortie, une course est trop longue pour être bien préparée. */
+export const MAX_STRETCH = 1.3;
+
 /** Alertes, jamais bloquantes. `sessions` : le plan sans cette course. */
 export function raceWarnings(
   race: Pick<SecondaryRace, "date" | "distanceM">,
@@ -213,15 +218,15 @@ export function raceWarnings(
   const out: string[] = [];
   if (mainDate) {
     const d = dayDiff(race.date, mainDate);
-    if (d > 0 && d <= 14) {
-      out.push(`Elle tombe ${d === 1 ? "la veille" : `${d} jours avant`} ta course principale : tu risques d’y arriver fatigué.`);
+    if (d > 0 && d <= MAIN_RACE_GAP) {
+      out.push(`Elle tombe ${d === 1 ? "la veille" : `${d} jours avant`} ta course principale : tu risques d’y arriver avec de la fatigue.`);
     }
-    if (d < 0 && d >= -14) {
+    if (d < 0 && d >= -MAIN_RACE_GAP) {
       out.push("Elle tombe moins de 2 semaines après ta course principale : laisse-toi le temps de récupérer.");
     }
   }
   const longest = Math.max(0, ...sessions.filter((s) => s.type === "sortie_longue" && s.date <= race.date).map((s) => s.distanceM));
-  if (longest > 0 && race.distanceM > longest * 1.3) {
+  if (longest > 0 && race.distanceM > longest * MAX_STRETCH) {
     const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
     out.push(
       `Elle est nettement plus longue que ce que tu auras couru d’ici là (environ ${nf.format(longest / 1000)} km au plus). Pars prudemment, ou choisis une distance plus courte.`,

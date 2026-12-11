@@ -6,6 +6,7 @@ import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { dayAsDate } from "@/lib/dates";
 import { formatDuration, formatPace } from "@/lib/format";
 import { getRaces, type Race } from "@/lib/races";
+import { FINDER_DISTANCES } from "@/lib/training/race-finder";
 import { dayDiff } from "@/lib/training/races";
 import { deleteRaceAction } from "./actions";
 import { RaceForm } from "./race-form";
@@ -27,9 +28,11 @@ export default function RacesPage({ searchParams }: PageProps<"/courses">) {
 }
 
 async function Races({ searchParams }: Pick<PageProps<"/courses">, "searchParams">) {
-  const { modifier } = await searchParams;
+  const { modifier, distance } = await searchParams;
   const { races, today } = await getRaces();
   const editing = races.find((r) => String(r.id) === modifier) ?? null;
+  // Distance choisie dans l'écran « Trouver une course ».
+  const wanted = FINDER_DISTANCES.find((d) => String(d.key) === distance)?.key;
   const upcoming = races.filter((r) => r.date >= today);
   const past = races.filter((r) => r.date < today).reverse();
 
@@ -44,6 +47,9 @@ async function Races({ searchParams }: Pick<PageProps<"/courses">, "searchParams
               <RaceCard key={r.id} race={r} today={today} />
             ))}
           </ul>
+          <Link href="/trouver" className="inline-flex min-h-11 items-center self-start">
+            Trouver une course ›
+          </Link>
         </section>
         {past.length > 0 && (
           <section className="flex flex-col gap-3">
@@ -58,7 +64,7 @@ async function Races({ searchParams }: Pick<PageProps<"/courses">, "searchParams
       </div>
       <OwnerOnly>
         <div id="formulaire" className="min-w-0 flex-[1_1_420px] scroll-mt-4">
-          <RaceForm key={editing?.id ?? "new"} race={editing} today={today} />
+          <RaceForm key={editing?.id ?? `new-${wanted}`} race={editing} distanceM={wanted} today={today} />
         </div>
       </OwnerOnly>
     </div>

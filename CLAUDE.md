@@ -45,6 +45,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 | `/` Dashboard | Semaine en cours, dernière et prochaine séance, volume sur 8 semaines, dernier rapport, objectif, synchro Garmin, rappel du ressenti, ajustement proposé |
 | `/plan?s=<id>` | Grille semaines × jours, séance choisie et sa cible |
 | `/courses` | Course principale et courses secondaires |
+| `/trouver` | Trouver une course : distance, zone, mois, lien vers Finishers et week-ends conseillés |
 | `/zones` | Zones FC et allures cibles |
 | `/nutrition` | Formulaire (séance, durée, temps pour manger) et quoi manger avant, pendant, après ; banque d'aliments ; dernière sortie |
 | `/rapports/AAAA-MM-JJ` | Rapport d'une semaine (daté du lundi). Régénérer, Envoyer par mail et la question à Claude sont désactivés |
@@ -68,6 +69,10 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 - **Veille de course** (`addEves`, `eve: true` dans `PlanView`) : séance de 20 min avec 4 accélérations la veille de chaque course, principale comprise. Calculée à la lecture, jamais enregistrée. Elle remplace la séance de ce jour, sinon le footing de l'avant-veille, sinon elle s'ajoute. Pas de veille si une autre course vient d'avoir lieu (jours sans courir).
 - Récupération (`recoveryAfter`) : environ 1 jour sans courir par tranche de 5 km moins un, pas de fractionné pendant 0,7 jour par km (7 au moins avec un temps visé). Première moitié : 35 min au plus. Sortie longue réduite de 30 % dans la première moitié, ou si la course fait au moins 15 km. Une course courue avant le début du plan compte aussi.
 - Après la course principale, `recoveryPlan` ajoute 1 à 4 semaines à l'affichage (`PlanView.recovery`), jamais enregistrées. Les courses secondaires y sont intégrées aussi.
+
+**Trouver une course** (`training/race-finder.ts`)
+- **Ne jamais récupérer les courses de Finishers** : leurs conditions (article 13.4) l'interdisent, IA et calendriers compris. La page ouvre seulement leur site ; les filtres sont rappelés à côté du bouton, car le format de leurs liens n'est pas connu. Aucun calendrier libre trouvé en décembre 2026.
+- Week-ends jugés par des règles fixes : 14 jours libres autour de la course principale, récupération des autres, distance à 1,3 fois au plus ce qui aura été couru.
 
 **Zones** (`zones.ts`)
 - Garmin ne donne pas les limites des zones : elles sont retrouvées avec les courbes FC et le temps par zone des 15 dernières séances (erreur < 2 %).

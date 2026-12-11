@@ -12,6 +12,7 @@ const GROUPS = [
     links: [
       { href: "/plan", label: "Plan" },
       { href: "/courses", label: "Courses" },
+      { href: "/trouver", label: "Trouver une course" },
       { href: "/zones", label: "Zones" },
       { href: "/nutrition", label: "Nutrition" },
     ],
