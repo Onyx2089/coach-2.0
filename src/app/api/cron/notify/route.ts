@@ -2,9 +2,9 @@ import { timingSafeEqual } from "node:crypto";
 import { sendToAll, tomorrowNotification } from "@/lib/push";
 
 // Notification du soir : la séance de demain. Vercel Cron ne connaît que l'heure UTC et, en Hobby,
-// déclenche dans l'heure prévue : vercel.json l'appelle à 20 h et 21 h UTC, et seul l'appel
-// qui tombe à 22 h à Paris envoie (21 h UTC en hiver, 20 h UTC en été).
-const HOUR = 22;
+// déclenche dans l'heure prévue : vercel.json l'appelle à 19 h et 20 h UTC, et seul l'appel
+// qui tombe à 21 h à Paris envoie (20 h UTC en hiver, 19 h UTC en été).
+const HOUR = 21;
 
 function authorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Non autorisé" }, { status: 401 });
   }
   if (parisHour(new Date()) !== HOUR) {
-    return Response.json({ ok: true, skipped: "pas encore 22 h à Paris" });
+    return Response.json({ ok: true, skipped: "pas 21 h à Paris" });
   }
   try {
     const message = await tomorrowNotification();

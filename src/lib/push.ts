@@ -48,7 +48,7 @@ export async function sendToAll(message: TomorrowMessage): Promise<{ sent: numbe
   let failed = 0;
   for (const s of subs) {
     try {
-      // Téléphone éteint : livrée quand il se rallume, jusqu'au lendemain 10 h ; après, elle ne sert plus.
+      // Téléphone éteint : livrée quand il se rallume, jusqu'au lendemain 9 h ; après, elle ne sert plus.
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
         TTL: 12 * 3600,
       });

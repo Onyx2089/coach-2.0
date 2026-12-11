@@ -103,7 +103,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et le texte des n
 **Notifications** (`push.ts`, `training/tomorrow.ts`, `public/sw.js`)
 - Web Push, une seule notification par jour : la séance de demain (nom, durée ou distance, consigne), sinon « Demain : repos ». Calculée par le plan comme l'écran Plan (`getPlanForCron`, sans session : seulement pour les routes du cron).
 - Activée appareil par appareil dans Config (table `push_subscriptions`). Sur iPhone, seulement depuis l'appli installée. « Envoyer un essai » envoie tout de suite celle du soir.
-- `/api/cron/notify` est appelé à 20 h et 21 h UTC : seul l'appel qui tombe à 22 h à Paris envoie (heure d'été comprise). Vercel Hobby déclenche dans l'heure : elle arrive entre 22 h et 23 h.
+- `/api/cron/notify` est appelé à 19 h et 20 h UTC : seul l'appel qui tombe à 21 h à Paris envoie (heure d'été comprise). Vercel Hobby déclenche dans l'heure : elle arrive entre 21 h et 22 h.
 
 **Historique et Séance**
 - Sous 1024 px, l'Historique n'a pas de panneau de détail : une séance ouvre `/seance/<id>` (`src/components/run-details.tsx`).

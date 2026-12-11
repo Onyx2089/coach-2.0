@@ -83,7 +83,7 @@ async function Config() {
       <section className="panel flex flex-col gap-3.5 p-6" style={{ ["--glow" as string]: "var(--color-green)" }}>
         <h2 className="font-display text-base tracking-[3px] text-green">NOTIFICATIONS // DEMAIN</h2>
         <p className="leading-normal text-ink-soft">
-          Chaque soir entre 22 h et 23 h, la séance prévue le lendemain, ou « repos ». À activer sur chaque appareil.
+          Chaque soir entre 21 h et 22 h, la séance prévue le lendemain, ou « repos ». À activer sur chaque appareil.
         </p>
         <OwnerOnly>
           {publicKey ? (
