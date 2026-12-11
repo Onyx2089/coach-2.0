@@ -15,7 +15,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         >
           COACH 2.0
         </Link>
-        <MainNav>
+        <MainNav
+          settings={
+            <Suspense fallback={null}>
+              <OwnerOnly>
+                <ConfigLink />
+              </OwnerOnly>
+            </Suspense>
+          }
+        >
           <Suspense fallback={null}>
             <OwnerOnly
               fallback={
@@ -27,7 +35,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </>
               }
             >
-              <ConfigLink />
               <form action={logout}>
                 <button
                   type="submit"

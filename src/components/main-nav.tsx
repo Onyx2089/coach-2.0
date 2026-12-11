@@ -4,20 +4,35 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** Écrans visibles par tous ; Config, réservé au propriétaire, est dans `ConfigLink`. */
-const LINKS = [
-  { href: "/", label: "Dashboard" },
-  { href: "/plan", label: "Plan" },
-  { href: "/courses", label: "Courses" },
-  { href: "/zones", label: "Zones" },
-  { href: "/nutrition", label: "Nutrition" },
-  { href: "/rapports", label: "Rapports" },
-  { href: "/historique", label: "Historique" },
-  { href: "/ressenti", label: "Ressenti" },
-  { href: "/stats", label: "Stats" },
-  { href: "/progression", label: "Progression" },
-  { href: "/records", label: "Records" },
-] as const;
+/** Écrans visibles par tous, par catégorie. Config, réservé au propriétaire, est dans `ConfigLink`. */
+const GROUPS = [
+  { title: null, links: [{ href: "/", label: "Dashboard" }] },
+  {
+    title: "Entraînement",
+    links: [
+      { href: "/plan", label: "Plan" },
+      { href: "/courses", label: "Courses" },
+      { href: "/zones", label: "Zones" },
+      { href: "/nutrition", label: "Nutrition" },
+    ],
+  },
+  {
+    title: "Séances",
+    links: [
+      { href: "/historique", label: "Historique" },
+      { href: "/ressenti", label: "Ressenti" },
+      { href: "/rapports", label: "Rapports" },
+    ],
+  },
+  {
+    title: "Progrès",
+    links: [
+      { href: "/progression", label: "Progression" },
+      { href: "/stats", label: "Stats" },
+      { href: "/records", label: "Records" },
+    ],
+  },
+];
 
 const MENU_ID = "menu-principal";
 const closeMenu = () => document.getElementById(MENU_ID)?.hidePopover();
@@ -35,7 +50,7 @@ function NavItem({ href, label, pathname }: { href: string; label: string; pathn
       href={href}
       onClick={closeMenu}
       aria-current={current ? "page" : undefined}
-      className={`flex min-h-12 items-center border-l-[3px] px-4 text-xl font-bold no-underline ${
+      className={`flex min-h-11 items-center border-l-[3px] px-4 text-xl font-bold no-underline ${
         current
           ? "border-cyan bg-cyan/10 text-cyan hover:text-cyan"
           : "border-transparent text-ink hover:border-pink hover:bg-pink/10 hover:text-ink"
@@ -46,21 +61,28 @@ function NavItem({ href, label, pathname }: { href: string; label: string; pathn
   );
 }
 
-/** Lien à part : les invités ne l'ont pas. À placer sous <Suspense>. */
+function NavGroup({ title, links, pathname }: (typeof GROUPS)[number] & { pathname: string | null }) {
+  return (
+    <div>
+      {title && <h2 className="mb-1 px-4 font-display text-xs tracking-[3px] text-pink uppercase">{title}</h2>}
+      <ul aria-label={title ?? undefined} className="flex flex-col">
+        {links.map((link) => (
+          <li key={link.href}>
+            <NavItem {...link} pathname={pathname} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Catégorie à part : les invités ne l'ont pas. À placer sous <Suspense>. */
 export function ConfigLink() {
-  return <NavItem href="/config" label="Config" pathname={usePathname()} />;
+  return <NavGroup title="Réglages" links={[{ href: "/config", label: "Config" }]} pathname={usePathname()} />;
 }
 
 function NavLinks({ pathname }: { pathname: string | null }) {
-  return (
-    <ul className="flex flex-col">
-      {LINKS.map((link) => (
-        <li key={link.href}>
-          <NavItem {...link} pathname={pathname} />
-        </li>
-      ))}
-    </ul>
-  );
+  return GROUPS.map((g) => <NavGroup key={g.links[0].href} {...g} pathname={pathname} />);
 }
 
 function ActiveLinks() {
@@ -71,7 +93,7 @@ function ActiveLinks() {
  * Menu hamburger. L'attribut `popover` du navigateur gère l'ouverture, la touche Échap et le clic
  * à côté : il marche avant même le chargement du JavaScript.
  */
-export function MainNav({ children }: { children?: ReactNode }) {
+export function MainNav({ settings, children }: { settings?: ReactNode; children?: ReactNode }) {
   return (
     <>
       <button
@@ -109,6 +131,7 @@ export function MainNav({ children }: { children?: ReactNode }) {
           <Suspense fallback={<NavLinks pathname={null} />}>
             <ActiveLinks />
           </Suspense>
+          {settings}
           <div className="mt-auto border-t border-line pt-3">{children}</div>
         </div>
       </nav>
