@@ -6,7 +6,7 @@ import { Chips } from "@/components/chips";
 import { dayAsDate } from "@/lib/dates";
 import {
   FINDER_DISTANCES,
-  FINISHERS_URL,
+  finishersSearch,
   REGIONS,
   weekendsOf,
   type KnownRace,
@@ -41,6 +41,7 @@ export function Finder({ today, months, races, longRuns, canAdd }: Props) {
   const [region, setRegion] = useState<string>("Île-de-France");
   const [month, setMonth] = useState(months[1]);
   const weekends = weekendsOf(month, today, distance, races, longRuns);
+  const search = finishersSearch(distance, region, month);
   const distanceName = FINDER_DISTANCES.find((d) => d.key === distance)!.label;
 
   return (
@@ -74,7 +75,7 @@ export function Finder({ today, months, races, longRuns, canAdd }: Props) {
         </div>
         <div className="flex flex-col gap-3 border-t border-line pt-4">
           <a
-            href={FINISHERS_URL}
+            href={search.url}
             target="_blank"
             rel="noopener noreferrer"
             className="flex min-h-11 items-center justify-center bg-cyan px-5 text-center text-sm font-bold tracking-[2px] text-night no-underline hover:bg-cyan-light hover:text-night"
@@ -82,10 +83,19 @@ export function Finder({ today, months, races, longRuns, canAdd }: Props) {
             OUVRIR FINISHERS ↗<span className="sr-only"> (nouvel onglet)</span>
           </a>
           <p className="leading-snug text-ink-soft">
-            Sur leur site, choisis :{" "}
-            <strong className="text-ink" aria-live="polite">
-              {distanceName} · {region} · {monthName(month)}
+            Filtres déjà réglés :{" "}
+            <strong className="text-ink">
+              {distanceName} · {search.zoneSet && `${region} · `}
+              {monthName(month)}
             </strong>
+            .
+            {!search.zoneSet && (
+              <>
+                {" "}
+                Sur leur site, choisis le lieu :{" "}
+                <strong className="text-yellow">{region === "Toute la France" ? "France" : region}</strong>.
+              </>
+            )}
           </p>
           {canAdd && (
             <>

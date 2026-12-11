@@ -1,5 +1,5 @@
 // Choisir quand courir une prochaine course, selon le plan et les courses déjà prévues. Fonctions pures.
-import { addDays } from "../dates";
+import { addDays, parisMidnight } from "../dates";
 import { dayDiff, MAIN_RACE_GAP, MAX_STRETCH, recoveryAfter } from "./races";
 
 export const FINDER_DISTANCES = [
@@ -27,10 +27,37 @@ export const REGIONS = [
 ] as const;
 
 /**
- * Page de recherche de Finishers. Leurs conditions interdisent de récupérer leurs courses
- * (article 13.4) : on ouvre seulement leur site, rien n'est lu ni copié.
+ * Identifiants des zones chez Finishers (`location_v`), relevés dans l'adresse de recherches faites à
+ * la main sur leur site. Une zone absente d'ici reste à choisir chez eux.
  */
-export const FINISHERS_URL = "https://www.finishers.com/courses";
+const FINISHERS_ZONES: Partial<Record<string, string>> = {
+  "Île-de-France": "c9bc59ed-d09a-4e87-ba52-8422e00f902d",
+};
+
+/** Distances acceptées autour de la distance choisie (m), comme dans leur filtre. */
+const MARGIN_M = 1000;
+
+/**
+ * Recherche Finishers avec les filtres déjà réglés : courses sur route, distance, mois (AAAA-MM) et zone.
+ * Leurs conditions interdisent de récupérer leurs courses (article 13.4) : on ouvre seulement leur
+ * site, rien n'est lu ni copié. `zoneSet` : faux si la zone reste à choisir.
+ */
+export function finishersSearch(distanceM: number, region: string, month: string): { url: string; zoneSet: boolean } {
+  const zone = FINISHERS_ZONES[region];
+  const seconds = (ymd: string) => parisMidnight(ymd).getTime() / 1000;
+  const first = `${month}-01`;
+  const next = `${addDays(first, 31).slice(0, 7)}-01`;
+  const km = Math.round(distanceM / 1000) * 1000;
+  const query = new URLSearchParams({
+    discipline: "road",
+    ...(zone && { location_t: "level1AdminArea", location_l: region, location_v: zone, location_r: "20" }),
+    start: String(seconds(first)),
+    end: String(seconds(next) - 1),
+    dmin: String(km - MARGIN_M),
+    dmax: String(km + MARGIN_M),
+  });
+  return { url: `https://www.finishers.com/courses?${query}`, zoneSet: zone !== undefined };
+}
 
 /** Course déjà prévue. */
 export type KnownRace = { name: string; date: string; distanceM: number; timed: boolean; main: boolean };
