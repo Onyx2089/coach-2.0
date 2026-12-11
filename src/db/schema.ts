@@ -209,6 +209,11 @@ export const settings = pgTable("settings", {
   /** Clé API Garmin chiffrée (AES-GCM, clé dans ENCRYPTION_KEY). */
   garminApiKeyEnc: text("garmin_api_key_enc"),
   garminLastSyncAt: timestamp("garmin_last_sync_at", { withTimezone: true }),
+  /** Clé API Intervals.icu chiffrée, comme la clé Garmin : envoi des séances à la montre. */
+  intervalsApiKeyEnc: text("intervals_api_key_enc"),
+  intervalsSyncedAt: timestamp("intervals_synced_at", { withTimezone: true }),
+  /** Résultat du dernier envoi, affiché dans Config (« 5 séances à jour », ou l'erreur). */
+  intervalsStatus: text("intervals_status"),
   /** 1 = lundi … 7 = dimanche. */
   reportDay: smallint("report_day").notNull().default(1),
   reportHour: smallint("report_hour").notNull().default(7),

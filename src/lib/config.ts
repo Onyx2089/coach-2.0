@@ -9,6 +9,7 @@ export type ReportStyle = (typeof settings.$inferSelect)["reportStyle"];
 
 export type ConfigData = {
   garmin: { source: GarminKeySource; undecryptable: boolean; lastSyncAt: Date | null; activityCount: number };
+  intervals: { connected: boolean; syncedAt: Date | null; status: string | null };
   report: {
     day: number;
     hour: number;
@@ -28,6 +29,7 @@ export async function getConfig(): Promise<ConfigData> {
   ]);
   return {
     garmin: { source: key.source, undecryptable: key.undecryptable, lastSyncAt: s?.garminLastSyncAt ?? null, activityCount: n },
+    intervals: { connected: Boolean(s?.intervalsApiKeyEnc), syncedAt: s?.intervalsSyncedAt ?? null, status: s?.intervalsStatus ?? null },
     report: {
       day: s?.reportDay ?? 1,
       hour: s?.reportHour ?? 7,

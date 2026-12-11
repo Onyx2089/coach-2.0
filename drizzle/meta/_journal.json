@@ -57,6 +57,13 @@
       "when": 1797021110926,
       "tag": "0007_push_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797029721924,
+      "tag": "0008_intervals",
+      "breakpoints": true
     }
   ]
 }

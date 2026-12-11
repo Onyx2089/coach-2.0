@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { requireAuth } from "@/lib/auth";
 import { isDate } from "@/lib/dates";
+import { syncIntervalsLater } from "@/lib/intervals";
 import { checkRace, deleteRace, previewRace, saveRace, type RaceInput, type RacePreview } from "@/lib/races";
 
 export type RaceFormState = { ok?: boolean; message?: string; errors?: Record<string, string>; preview?: RacePreview };
@@ -57,6 +58,7 @@ export async function raceAction(_prev: RaceFormState, formData: FormData): Prom
 
   if (get("intent") !== "save") return { preview: await previewRace(input) };
   await saveRace(input);
+  syncIntervalsLater();
   refresh();
   return { ok: true, message: `« ${name} » est enregistrée` };
 }
@@ -64,6 +66,9 @@ export async function raceAction(_prev: RaceFormState, formData: FormData): Prom
 export async function deleteRaceAction(formData: FormData): Promise<void> {
   await requireAuth();
   const id = Number(formData.get("id"));
-  if (Number.isInteger(id) && id > 0) await deleteRace(id);
+  if (Number.isInteger(id) && id > 0) {
+    await deleteRace(id);
+    syncIntervalsLater();
+  }
   refresh();
 }

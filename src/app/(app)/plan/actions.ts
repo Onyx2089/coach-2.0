@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { requireAuth } from "@/lib/auth";
 import { isDate } from "@/lib/dates";
 import { AIMS } from "@/lib/training/cycle";
+import { syncIntervalsLater } from "@/lib/intervals";
 import { answerAdjustment, createPlan } from "@/lib/plan";
 
 export type PlanFormState = { ok?: boolean; message?: string; };
@@ -23,6 +24,7 @@ export async function createPlanAction(_prev: PlanFormState, formData: FormData)
   const aim = AIMS.find((a) => a.key === formData.get("aim"))?.key ?? null;
   const error = await createPlan(days, longDay, from, aim);
   if (error) return { ok: false, message: error };
+  syncIntervalsLater();
   refresh();
   return { ok: true, message: "Plan créé" };
 }
@@ -30,5 +32,6 @@ export async function createPlanAction(_prev: PlanFormState, formData: FormData)
 export async function adjustmentAction(formData: FormData): Promise<void> {
   await requireAuth();
   await answerAdjustment(formData.get("answer") === "accept");
+  syncIntervalsLater();
   refresh();
 }

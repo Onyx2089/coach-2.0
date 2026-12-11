@@ -59,6 +59,13 @@ function split(zones: ZoneTimes[]) {
 
 export async function getZones(): Promise<ZonesData> {
   await requireViewer();
+  return loadZones();
+}
+
+/** Comme `getZones`, sans vérifier la session. Réservé au cron et aux actions qui ont déjà appelé requireAuth(). */
+export const getZonesForCron = () => loadZones();
+
+async function loadZones(): Promise<ZonesData> {
   const { ymd: today } = parisDay(new Date());
   const [rows, [top], [goal]] = await Promise.all([
     db

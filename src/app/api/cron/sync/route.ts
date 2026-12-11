@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { GarminError } from "@/lib/garmin/client";
 import { syncGarmin } from "@/lib/garmin/sync";
+import { syncIntervals } from "@/lib/intervals";
 
 export const maxDuration = 60;
 
@@ -18,12 +19,14 @@ export async function GET(request: Request) {
   if (!authorized(request)) {
     return Response.json({ error: "Non autorisé" }, { status: 401 });
   }
+  // Séances envoyées à la montre via Intervals.icu, après la synchro Garmin mais même si elle échoue.
+  const toWatch = () => syncIntervals().catch((e) => ({ error: e instanceof Error ? e.message : "Erreur" }));
   try {
     const result = await syncGarmin({ days: 7 });
-    return Response.json({ ok: true, ...result });
+    return Response.json({ ok: true, ...result, intervals: await toWatch() });
   } catch (e) {
     const status = e instanceof GarminError ? 502 : 500;
     console.error("[cron/sync]", e);
-    return Response.json({ ok: false, error: e instanceof Error ? e.message : "Erreur" }, { status });
+    return Response.json({ ok: false, error: e instanceof Error ? e.message : "Erreur", intervals: await toWatch() }, { status });
   }
 }

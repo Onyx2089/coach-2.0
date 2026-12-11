@@ -6,6 +6,7 @@ import { OwnerOnly } from "@/components/owner-only";
 import { getConfig } from "@/lib/config";
 import { vapidPublicKey } from "@/lib/push";
 import { GarminKeyForm, SettingsForm } from "./config-forms";
+import { IntervalsForm } from "./intervals-form";
 import { Notifications } from "./notifications";
 
 export const metadata: Metadata = { title: "Config" };
@@ -30,7 +31,7 @@ export default function ConfigPage() {
 }
 
 async function Config() {
-  const { garmin, report } = await getConfig();
+  const { garmin, intervals, report } = await getConfig();
   const connected = garmin.source !== null;
   const publicKey = vapidPublicKey();
 
@@ -78,6 +79,29 @@ async function Config() {
           </span>
           {connected && <SyncButton />}
         </div>
+      </section>
+
+      <section className="panel flex flex-col gap-3.5 p-6" style={{ ["--glow" as string]: "var(--color-orange)" }}>
+        <h2 className="font-display text-base tracking-[3px] text-orange">MONTRE // INTERVALS.ICU</h2>
+        <p className="leading-normal text-ink-soft">
+          Tes séances des 14 prochains jours sont envoyées à Intervals.icu chaque nuit et dès que le plan change.
+          Intervals.icu les transmet à Garmin Connect, puis à ta montre, 7 jours à l’avance. Tes zones cardiaques Garmin y
+          sont recopiées. Pour l’instant, seules les séances à partir du 1er janvier 2027 sont envoyées.
+        </p>
+        <p className="leading-normal text-ink-soft">
+          Clé : sur intervals.icu, Settings › Developer Settings › API Key. Elle est vérifiée puis stockée chiffrée ; elle
+          n’est jamais réaffichée.
+        </p>
+        <p className="text-[15px]">
+          {intervals.connected
+            ? intervals.syncedAt
+              ? `Dernier envoi : ${syncFmt.format(intervals.syncedAt).replace(/\//g, ".")} · ${intervals.status ?? ""}`
+              : "Clé enregistrée, rien envoyé encore"
+            : "Aucune clé enregistrée"}
+        </p>
+        <OwnerOnly>
+          <IntervalsForm connected={intervals.connected} />
+        </OwnerOnly>
       </section>
 
       <section className="panel flex flex-col gap-3.5 p-6" style={{ ["--glow" as string]: "var(--color-green)" }}>
@@ -128,6 +152,22 @@ function ConfigSkeleton() {
             <Txt n={52} />
           </span>
           <Ghost className="px-[18px] text-[15px]">SYNCHRONISER</Ghost>
+        </div>
+      </section>
+      <section className="panel flex flex-col gap-3.5 p-6" style={{ ["--glow" as string]: "var(--color-orange)" }}>
+        <h2 className="font-display text-base tracking-[3px] text-orange">MONTRE // INTERVALS.ICU</h2>
+        <p className="leading-normal">
+          <Txt n={250} />
+        </p>
+        <p className="leading-normal">
+          <Txt n={120} />
+        </p>
+        <p className="text-[15px]">
+          <Txt n={60} />
+        </p>
+        <div className="flex flex-wrap gap-2.5">
+          <Block className="h-11 flex-[1_1_260px]" />
+          <Ghost className="px-4">ENREGISTRER LA CLÉ</Ghost>
         </div>
       </section>
       <section className="panel flex flex-col gap-3.5 p-6" style={{ ["--glow" as string]: "var(--color-green)" }}>

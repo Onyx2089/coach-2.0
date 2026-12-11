@@ -54,7 +54,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et le texte des n
 | `/ressenti?seance=<id>` | Noter une séance (par défaut la dernière). Pas dans le menu : s'ouvre depuis Séance et le rappel du Dashboard |
 | `/progression?vue=objectif\|forme\|regularite&periode=3m\|6m\|1a` | Trois onglets avec un chiffre clé chacun, tous chargés d'un coup. Objectif : route vers la course, temps estimés. Forme : VO2max, allure en endurance, forme / fatigue. Régularité : jours de course, totaux, mois comparés. `/stats` y redirige |
 | `/records?succes=debloques\|en-cours` | Records personnels et succès |
-| `/config` | Clé Garmin, notifications de l'appareil, réglages du rapport (pas encore utilisés). Propriétaire seul |
+| `/config` | Clé Garmin, clé Intervals.icu (séances sur la montre), notifications de l'appareil, réglages du rapport (pas encore utilisés). Propriétaire seul |
 
 **Plan** (`generate.ts`, `cycle.ts`, `draft.ts`, `match.ts`, `pace.ts`)
 - **Deux sortes de plan** : de course, vers la course principale, ou **de progression** (`cycle.ts`), sans course principale à venir, ou si son plan ne peut pas encore commencer (plus de 14 semaines). `getPlanPage` choisit (`kind`). Le cycle : course, récupération, progression, course suivante.
@@ -104,6 +104,13 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et le texte des n
 - Web Push, une seule notification par jour : la séance de demain (nom, durée ou distance, consigne), sinon « Demain : repos ». Calculée par le plan comme l'écran Plan (`getPlanForCron`, sans session : seulement pour les routes du cron).
 - Activée appareil par appareil dans Config (table `push_subscriptions`). Sur iPhone, seulement depuis l'appli installée. « Envoyer un essai » envoie tout de suite celle du soir.
 - `/api/cron/notify` est appelé à 19 h et 20 h UTC : seul l'appel qui tombe à 21 h à Paris envoie (heure d'été comprise). Vercel Hobby déclenche dans l'heure : elle arrive entre 21 h et 22 h.
+
+**Séances sur la montre** (`intervals.ts`, `training/intervals.ts`, panneau Config)
+- Garmin ne permet pas d'envoyer des séances avec l'accès Personal : elles passent par Intervals.icu (gratuit, relié au compte Garmin de l'utilisateur), qui les transmet à Garmin Connect 7 jours à l'avance. Clé API Intervals.icu saisie dans Config, chiffrée dans `settings.intervals_api_key_enc`.
+- Envoi des 14 prochains jours : cron de la nuit (même si la synchro Garmin échoue), bouton Envoyer maintenant, et après chaque changement de plan, d'ajustement ou de course (`syncIntervalsLater`, via `after`). **Phase de test : rien avant le 1er janvier 2027** (`FROM`).
+- Seules les séances dont l'`external_id` commence par `coach2-` sont créées, modifiées ou supprimées : celles ajoutées à la main dans Intervals.icu ne sont jamais touchées.
+- Étapes au format texte d'Intervals.icu : footing et sortie longue en « Z2 HR », fractionné reconnu à son texte (`parseIntervals`) avec l'allure soutenue ou de course de Zones, veille, test de 5 km, course. Les zones FC de Garmin sont recopiées dans les réglages Run d'Intervals.icu, pour que « Z2 » y ait le même sens.
+- `INTERVALS_API_URL` ne sert qu'à tester contre un faux serveur local.
 
 **Historique et Séance**
 - Sous 1024 px, l'Historique n'a pas de panneau de détail : une séance ouvre `/seance/<id>` (`src/components/run-details.tsx`).
