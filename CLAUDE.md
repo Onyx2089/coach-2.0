@@ -107,7 +107,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et le texte des n
 
 **Séances sur la montre** (`intervals.ts`, `training/intervals.ts`, panneau Config)
 - Garmin ne permet pas d'envoyer des séances avec l'accès Personal : elles passent par Intervals.icu (gratuit, relié au compte Garmin de l'utilisateur), qui les transmet à Garmin Connect 7 jours à l'avance. Clé API Intervals.icu saisie dans Config, chiffrée dans `settings.intervals_api_key_enc`.
-- Envoi des 14 prochains jours : cron de la nuit (même si la synchro Garmin échoue), bouton Envoyer maintenant, et après chaque changement de plan, d'ajustement ou de course (`syncIntervalsLater`, via `after`). **Phase de test : rien avant le 1er janvier 2027** (`FROM`).
+- Envoi des 7 prochaines séances (`COUNT`) : bouton Envoyer maintenant, et après chaque changement de plan, d'ajustement ou de course (`syncIntervalsLater`, via `after`). Pas d'envoi par le cron de la nuit, à la demande de l'utilisateur. Nos séances plus lointaines (180 jours) sont retirées. **Phase de test : rien avant le 1er janvier 2027** (`FROM`).
 - Seules les séances dont l'`external_id` commence par `coach2-` sont créées, modifiées ou supprimées : celles ajoutées à la main dans Intervals.icu ne sont jamais touchées.
 - Étapes au format texte d'Intervals.icu : footing et sortie longue en « Z2 HR », fractionné reconnu à son texte (`parseIntervals`) avec l'allure soutenue ou de course de Zones, veille, test de 5 km, course. Les zones FC de Garmin sont recopiées dans les réglages Run d'Intervals.icu, pour que « Z2 » y ait le même sens.
 - `INTERVALS_API_URL` ne sert qu'à tester contre un faux serveur local.

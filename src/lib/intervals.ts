@@ -14,9 +14,12 @@ import { getZonesForCron } from "./zones";
 // l'athlète « 0 » est celui de la clé. Doc : https://intervals.icu/api/v1/docs
 // INTERVALS_API_URL : seulement pour tester contre un faux serveur local.
 const API = `${process.env.INTERVALS_API_URL ?? "https://intervals.icu/api/v1"}/athlete/0`;
-/** Séances envoyées : de ce jour (ou d'aujourd'hui s'il est passé) à 14 jours plus loin. Phase de test : rien avant 2027. */
+/** Première date envoyée (ou aujourd'hui si elle est passée). Phase de test : rien avant 2027. */
 const FROM = "2027-01-01";
-const DAYS = 14;
+/** Pour l'instant : les 7 prochaines séances seulement. */
+const COUNT = 7;
+/** Plage relue dans Intervals.icu pour retirer nos anciennes séances devenues inutiles. */
+const LOOKAHEAD_DAYS = 180;
 const ZONE_NAMES = ["Z1", "Z2", "Z3", "Z4", "Z5"];
 
 export class IntervalsError extends Error {}
@@ -89,20 +92,23 @@ export async function syncIntervals(): Promise<IntervalsResult | null> {
 
     const today = parisDay(new Date()).ymd;
     const from = today > FROM ? today : FROM;
-    const to = addDays(from, DAYS - 1);
     const [plan, zonesData] = await Promise.all([getPlanForCron(), getZonesForCron()]);
 
     const hr = hrZones(zonesData.limits, zonesData.maxHr);
     const zones = hr ? await syncZones(key, hr) : false;
 
     const sessions = plan
-      ? [...plan.weeks, ...plan.recovery].flatMap((w) => w.sessions).filter((s) => s.date >= from && s.date <= to)
+      ? [...plan.weeks, ...plan.recovery]
+          .flatMap((w) => w.sessions)
+          .filter((s) => s.date >= from)
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .slice(0, COUNT)
       : [];
     const wanted = toEvents(sessions, { tempo: zonesData.tempo, race: zonesData.race?.pace ?? null });
 
     const listed = await call<(Existing & { external_id?: string | null })[]>(
       key,
-      `/events?oldest=${from}&newest=${to}&category=WORKOUT`,
+      `/events?oldest=${from}&newest=${addDays(from, LOOKAHEAD_DAYS)}&category=WORKOUT`,
     );
     const ours = new Map(listed.filter((e) => e.external_id?.startsWith(EXTERNAL_PREFIX)).map((e) => [e.external_id, e]));
 
@@ -119,7 +125,12 @@ export async function syncIntervals(): Promise<IntervalsResult | null> {
     if (remove.length) await call(key, "/events/bulk-delete", { method: "PUT", body: remove.map((e) => ({ id: e.id })) });
 
     result = { created: create.length, updated: change.length, deleted: remove.length, zones };
-    await saveStatus(`${wanted.length} séance${wanted.length > 1 ? "s" : ""} du ${from} au ${to} à jour`);
+    const last = sessions.at(-1)?.date;
+    await saveStatus(
+      wanted.length
+        ? `${wanted.length} séance${wanted.length > 1 ? "s" : ""} du ${sessions[0].date} au ${last} à jour`
+        : `Aucune séance à envoyer à partir du ${from}`,
+    );
     return result;
   } catch (e) {
     const message = e instanceof IntervalsError ? e.message : "Intervals.icu injoignable";

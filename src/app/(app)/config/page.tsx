@@ -84,9 +84,9 @@ async function Config() {
       <section className="panel flex flex-col gap-3.5 p-6" style={{ ["--glow" as string]: "var(--color-orange)" }}>
         <h2 className="font-display text-base tracking-[3px] text-orange">MONTRE // INTERVALS.ICU</h2>
         <p className="leading-normal text-ink-soft">
-          Tes séances des 14 prochains jours sont envoyées à Intervals.icu chaque nuit et dès que le plan change.
-          Intervals.icu les transmet à Garmin Connect, puis à ta montre, 7 jours à l’avance. Tes zones cardiaques Garmin y
-          sont recopiées. Pour l’instant, seules les séances à partir du 1er janvier 2027 sont envoyées.
+          Le bouton Envoyer maintenant envoie tes 7 prochaines séances à Intervals.icu ; elles sont aussi mises à jour dès
+          que le plan change. Intervals.icu les transmet à Garmin Connect, puis à ta montre, 7 jours à l’avance. Tes zones
+          cardiaques Garmin y sont recopiées. Pour l’instant, rien avant le 1er janvier 2027.
         </p>
         <p className="leading-normal text-ink-soft">
           Clé : sur intervals.icu, Settings › Developer Settings › API Key. Elle est vérifiée puis stockée chiffrée ; elle
