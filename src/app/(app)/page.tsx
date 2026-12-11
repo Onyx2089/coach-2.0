@@ -6,7 +6,8 @@ import { SyncButton } from "@/components/sync-button";
 import { getRunToRate, type FeelingRun } from "@/lib/feeling";
 import { getPlan, type PlanView } from "@/lib/plan";
 import { SESSION_LABELS, sessionDay, sessionSize } from "@/lib/training/labels";
-import { getDashboard, type DashboardData, type RunType } from "@/lib/dashboard";
+import { getDashboard, type DashboardData, type DashboardRun, type RunType } from "@/lib/dashboard";
+import { parisDay } from "@/lib/dates";
 import {
   formatDay,
   formatDuration,
@@ -57,6 +58,7 @@ async function Dashboard() {
         {plan?.adjustment && <Adjustment {...plan.adjustment} />}
         {toRate && <RateRun run={toRate} />}
       </OwnerOnly>
+      {data.lastRun && <LastSession run={data.lastRun} />}
       <NextSession plan={plan} hasGoal={data.goal !== null} />
     </DashboardView>
   );
@@ -74,6 +76,31 @@ function RateRun({ run }: { run: FeelingRun }) {
       </p>
       <Link href={`/ressenti?seance=${run.id}`} className="inline-flex min-h-11 items-center font-bold">
         Noter mon ressenti ›
+      </Link>
+    </section>
+  );
+}
+
+/** Dernière séance courue. */
+function LastSession({ run }: { run: DashboardRun }) {
+  return (
+    <section className="panel-plain flex flex-wrap items-center gap-x-6 gap-y-3 px-[22px] py-[18px]">
+      <div className="min-w-0 flex-[1_1_320px]">
+        <h2 className="font-display text-base tracking-[3px] text-cyan">DERNIÈRE // SÉANCE</h2>
+        <p className="mt-2 text-xl font-bold">
+          {sessionDay(parisDay(run.startedAt).ymd)} · {SESSION_LABELS[run.type]} {formatDuration(run.durationS)}
+          <span className="text-base font-semibold text-ink-soft">
+            {" "}
+            · {formatKm(run.distanceM)}
+            {run.avgPaceSPerKm ? ` · ${formatPace(run.avgPaceSPerKm)} /km` : ""}
+          </span>
+        </p>
+      </div>
+      <Link
+        href={`/seance/${run.id}`}
+        className="inline-flex min-h-11 items-center justify-center border border-cyan px-5 font-bold tracking-[2px] text-cyan no-underline hover:bg-cyan/10 hover:text-cyan"
+      >
+        VOIR LA SÉANCE ›
       </Link>
     </section>
   );

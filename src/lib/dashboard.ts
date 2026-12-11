@@ -38,6 +38,8 @@ export type DashboardData = {
     totalWeeks: number | null;
   } | null;
   runs: DashboardRun[];
+  /** Dernière séance courue, si elle date de moins de 8 semaines. */
+  lastRun: DashboardRun | null;
 };
 
 const pace = (t: WeekTotals) => (t.distanceM > 0 ? t.durationS / (t.distanceM / 1000) : null);
@@ -130,5 +132,6 @@ export async function getDashboard(at?: Date): Promise<DashboardData> {
       ? { race: g.race, raceDate: g.raceDate, targetTimeS: g.targetTimeS, currentWeek: currentPlanWeek, totalWeeks: p?.weeks ?? null }
       : null,
     runs: rows.filter((x) => weekStartOf(x.startedAt) === weekStart),
+    lastRun: rows.at(-1) ?? null,
   };
 }

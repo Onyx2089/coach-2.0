@@ -43,7 +43,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et Stats : tout e
 
 | Route | Contenu |
 |---|---|
-| `/` Dashboard | Semaine en cours, volume sur 8 semaines, dernier rapport, objectif, synchro Garmin, rappel du ressenti, ajustement proposé |
+| `/` Dashboard | Semaine en cours, dernière et prochaine séance, volume sur 8 semaines, dernier rapport, objectif, synchro Garmin, rappel du ressenti, ajustement proposé |
 | `/plan?s=<id>` | Grille semaines × jours, séance choisie et sa cible |
 | `/courses` | Course principale et courses secondaires |
 | `/zones` | Zones FC et allures cibles |
