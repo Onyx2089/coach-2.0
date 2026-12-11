@@ -114,20 +114,16 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
 
       <div className="flex flex-wrap items-start gap-5">
         <Splits splits={run.splits} />
-        <section className="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5 border-l-[3px] border-pink bg-pink/[0.07] p-[18px]">
-          <h2 className="font-display text-[15px] tracking-[3px] text-pink">CLAUDE // ANALYSE</h2>
-          {run.claudeNote ? (
-            run.claudeNote.split(/\n\s*\n/).map((p, i) => (
+        {run.claudeNote && (
+          <section className="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5 border-l-[3px] border-pink bg-pink/[0.07] p-[18px]">
+            <h2 className="font-display text-[15px] tracking-[3px] text-pink">CLAUDE // ANALYSE</h2>
+            {run.claudeNote.split(/\n\s*\n/).map((p, i) => (
               <p key={i} className="leading-normal">
                 {p}
               </p>
-            ))
-          ) : (
-            <p className="leading-normal text-ink-soft">
-              Pas encore d’analyse pour cette séance. Elle est écrite avec le rapport de la semaine.
-            </p>
-          )}
-        </section>
+            ))}
+          </section>
+        )}
       </div>
     </>
   );
@@ -428,12 +424,6 @@ function SessionSkeleton() {
           </div>
           <p className="mt-3 text-xs">
             <Txt n={170} />
-          </p>
-        </section>
-        <section className="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5 border-l-[3px] border-pink bg-pink/[0.07] p-[18px]">
-          <h2 className={`${title} text-pink`}>CLAUDE // ANALYSE</h2>
-          <p className="leading-normal">
-            <Txt n={200} />
           </p>
         </section>
       </div>
