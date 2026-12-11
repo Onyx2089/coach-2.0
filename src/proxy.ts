@@ -28,6 +28,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Exclut les fichiers statiques, les images et le worker MapLibre (public/maplibre/).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|maplibre/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Exclut les fichiers statiques, les images, le worker MapLibre (public/maplibre/) et le service worker
+  // des notifications (public/sw.js), qui ne contient rien de privé.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|maplibre/|sw\\.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

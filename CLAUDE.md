@@ -38,7 +38,7 @@ Le corps du rapport donne la vue d'ensemble, sans répéter chaque séance : ell
 
 ## 4. Écrans
 
-Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calculé à la lecture, par des règles fixes, sans IA.
+Rien n'est stocké pour Zones, Nutrition, Progression, Records et le texte des notifications : tout est calculé à la lecture, par des règles fixes, sans IA.
 
 | Route | Contenu |
 |---|---|
@@ -54,7 +54,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 | `/ressenti?seance=<id>` | Noter une séance (par défaut la dernière). Pas dans le menu : s'ouvre depuis Séance et le rappel du Dashboard |
 | `/progression?vue=objectif\|forme\|regularite&periode=3m\|6m\|1a` | Trois onglets avec un chiffre clé chacun, tous chargés d'un coup. Objectif : route vers la course, temps estimés. Forme : VO2max, allure en endurance, forme / fatigue. Régularité : jours de course, totaux, mois comparés. `/stats` y redirige |
 | `/records?succes=debloques\|en-cours` | Records personnels et succès |
-| `/config` | Clé Garmin, réglages du rapport (pas encore utilisés). Propriétaire seul |
+| `/config` | Clé Garmin, notifications de l'appareil, réglages du rapport (pas encore utilisés). Propriétaire seul |
 
 **Plan** (`generate.ts`, `cycle.ts`, `draft.ts`, `match.ts`, `pace.ts`)
 - **Deux sortes de plan** : de course, vers la course principale, ou **de progression** (`cycle.ts`), sans course principale à venir, ou si son plan ne peut pas encore commencer (plus de 14 semaines). `getPlanPage` choisit (`kind`). Le cycle : course, récupération, progression, course suivante.
@@ -100,6 +100,11 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 **Records** (`records.ts`)
 - Les temps sur 1, 5, 10 km, semi et marathon sont cherchés n'importe où dans la séance, avec `streams` (à une ou deux secondes près). Série = semaines d'affilée avec une sortie. Pas de succès lié au plan : il disparaîtrait en refaisant le plan.
 
+**Notifications** (`push.ts`, `training/tomorrow.ts`, `public/sw.js`)
+- Web Push, une seule notification par jour : la séance de demain (nom, durée ou distance, consigne), sinon « Demain : repos ». Calculée par le plan comme l'écran Plan (`getPlanForCron`, sans session : seulement pour les routes du cron).
+- Activée appareil par appareil dans Config (table `push_subscriptions`). Sur iPhone, seulement depuis l'appli installée. « Envoyer un essai » envoie tout de suite celle du soir.
+- `/api/cron/notify` est appelé à 20 h et 21 h UTC : seul l'appel qui tombe à 22 h à Paris envoie (heure d'été comprise). Vercel Hobby déclenche dans l'heure : elle arrive entre 22 h et 23 h.
+
 **Historique et Séance**
 - Sous 1024 px, l'Historique n'a pas de panneau de détail : une séance ouvre `/seance/<id>` (`src/components/run-details.tsx`).
 - Carte : tuiles OpenFreeMap (sans clé), style dans `src/lib/map-style.ts`, composant `neon-map.tsx`, sans déplacement ni zoom. Le worker MapLibre est copié dans `public/maplibre/` au `postinstall` (`scripts/copy-maplibre-worker.mjs`), car Turbopack ne le sert pas.
@@ -144,7 +149,7 @@ Le schéma commenté est dans `src/db/schema.ts`. À savoir en plus :
 - **Anti-force brute** (`src/lib/login-limit.ts`, table `login_attempts`) : 5 essais par IP et par mode (propriétaire, invité) sur 15 min, comptés **avant** de vérifier le mot de passe. IP stockée en HMAC. Si la base ne répond pas, la connexion est refusée.
 - **RLS** activée sur toutes les tables : l'API REST publique de Supabase ne voit rien.
 - **Clé Garmin** : saisie dans Config, vérifiée, puis stockée chiffrée (AES-256-GCM, `src/lib/crypto.ts`) dans `settings.garmin_api_key_enc`. Elle a priorité sur `GARMIN_API_KEY` (`src/lib/garmin/key.ts`).
-- **Variables Vercel** : `DATABASE_URL`, `APP_PASSWORD`, `GUEST_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`, `ENCRYPTION_KEY`, `GARMIN_API_KEY`. `ENCRYPTION_KEY` doit être identique en local et en production, sinon la clé enregistrée est illisible et on retombe sur `GARMIN_API_KEY`.
+- **Variables Vercel** : `DATABASE_URL`, `APP_PASSWORD`, `GUEST_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`, `ENCRYPTION_KEY`, `GARMIN_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (notifications : les mêmes en local et en production, la base étant partagée ; les changer désabonne tous les appareils). `ENCRYPTION_KEY` doit être identique en local et en production, sinon la clé enregistrée est illisible et on retombe sur `GARMIN_API_KEY`.
 
 ## 8. Plus tard
 

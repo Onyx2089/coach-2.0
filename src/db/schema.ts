@@ -262,3 +262,14 @@ export const loginAttempts = pgTable("login_attempts", {
   count: integer("count").notNull(),
   windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
 }).enableRLS();
+
+/**
+ * Appareils abonnés aux notifications (Web Push) : un par navigateur ou application installée.
+ * `endpoint` est l'adresse du service de notification du navigateur, `p256dh` et `auth` ses clés de chiffrement.
+ */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  endpoint: text("endpoint").primaryKey(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  ...timestamps,
+}).enableRLS();

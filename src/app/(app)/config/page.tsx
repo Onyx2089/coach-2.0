@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { SyncButton } from "@/components/sync-button";
+import { OwnerOnly } from "@/components/owner-only";
 import { getConfig } from "@/lib/config";
+import { vapidPublicKey } from "@/lib/push";
 import { GarminKeyForm, SettingsForm } from "./config-forms";
+import { Notifications } from "./notifications";
 
 export const metadata: Metadata = { title: "Config" };
 
@@ -29,6 +32,7 @@ export default function ConfigPage() {
 async function Config() {
   const { garmin, report } = await getConfig();
   const connected = garmin.source !== null;
+  const publicKey = vapidPublicKey();
 
   return (
     <>
@@ -76,6 +80,20 @@ async function Config() {
         </div>
       </section>
 
+      <section className="panel flex flex-col gap-3.5 p-6" style={{ ["--glow" as string]: "var(--color-green)" }}>
+        <h2 className="font-display text-base tracking-[3px] text-green">NOTIFICATIONS // DEMAIN</h2>
+        <p className="leading-normal text-ink-soft">
+          Chaque soir entre 22 h et 23 h, la séance prévue le lendemain, ou « repos ». À activer sur chaque appareil.
+        </p>
+        <OwnerOnly>
+          {publicKey ? (
+            <Notifications publicKey={publicKey} />
+          ) : (
+            <p className="text-ink-soft">Pas encore configurées sur le serveur : clés VAPID manquantes.</p>
+          )}
+        </OwnerOnly>
+      </section>
+
       <SettingsForm report={report} />
     </>
   );
@@ -110,6 +128,19 @@ function ConfigSkeleton() {
             <Txt n={52} />
           </span>
           <Ghost className="px-[18px] text-[15px]">SYNCHRONISER</Ghost>
+        </div>
+      </section>
+      <section className="panel flex flex-col gap-3.5 p-6" style={{ ["--glow" as string]: "var(--color-green)" }}>
+        <h2 className="font-display text-base tracking-[3px] text-green">NOTIFICATIONS // DEMAIN</h2>
+        <p className="leading-normal">
+          <Txt n={100} />
+        </p>
+        <p className="text-[15px]">
+          <Txt n={30} />
+        </p>
+        <div className="flex flex-wrap gap-2.5">
+          <Ghost className="px-4">ENVOYER UN ESSAI</Ghost>
+          <Ghost className="px-4">DÉSACTIVER</Ghost>
         </div>
       </section>
       <section className="panel flex flex-col gap-4 p-6" style={{ ["--glow" as string]: "var(--color-pink)" }}>

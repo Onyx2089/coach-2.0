@@ -243,9 +243,17 @@ export async function getPlan(): Promise<PlanView | null> {
   return loadPlan(true);
 }
 
+/**
+ * Comme `getPlan`, sans vérifier la session et sans proposition d'allègement. Réservé aux routes
+ * du cron, protégées par CRON_SECRET : ne jamais l'appeler depuis une page ou une Server Action.
+ */
+export async function getPlanForCron(): Promise<PlanView | null> {
+  return loadPlan(true, true);
+}
+
 /** `withRaces: false` : séances telles qu'enregistrées, sans les courses secondaires ni les veilles de course. */
-async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
-  await requireViewer();
+async function loadPlan(withRaces: boolean, cron = false): Promise<PlanView | null> {
+  if (!cron) await requireViewer();
   const { ymd: today } = parisDay(new Date());
   const [plan, pace] = await Promise.all([activePlan(), currentPace()]);
   if (!plan) return null;
@@ -338,7 +346,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
   // celui noté depuis la dernière réponse compte, pour ne pas reposer la même question.
   let adjustment: PlanView["adjustment"] = null;
   const createdOn = parisDay(plan.createdAt).ymd;
-  const canAdjust = current !== null && plan.weeks - current.number + 1 >= MIN_WEEKS;
+  const canAdjust = !cron && current !== null && plan.weeks - current.number + 1 >= MIN_WEEKS;
   if (canAdjust) {
     const answers = rows.filter((s) => s.proposedChange !== null).map((s) => s.updatedAt.getTime());
     const since = new Date(Math.max(plan.createdAt.getTime(), ...answers));

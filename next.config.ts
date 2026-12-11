@@ -39,7 +39,11 @@ const nextConfig: NextConfig = {
     return [{ source: "/stats", destination: "/progression?vue=regularite", permanent: false }];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Service worker des notifications : toujours revérifié, jamais servi depuis un cache.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
+    ];
   },
   cacheComponents: true,
   partialPrefetching: true,
