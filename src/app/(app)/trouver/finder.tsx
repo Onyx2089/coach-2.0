@@ -6,8 +6,8 @@ import { Chips } from "@/components/chips";
 import { dayAsDate } from "@/lib/dates";
 import {
   FINDER_DISTANCES,
-  finishersSearch,
-  REGIONS,
+  finishersUrl,
+  PLACES,
   weekendsOf,
   type KnownRace,
   type LongRun,
@@ -41,7 +41,6 @@ export function Finder({ today, months, races, longRuns, canAdd }: Props) {
   const [region, setRegion] = useState<string>("Île-de-France");
   const [month, setMonth] = useState(months[1]);
   const weekends = weekendsOf(month, today, distance, races, longRuns);
-  const search = finishersSearch(distance, region, month);
   const distanceName = FINDER_DISTANCES.find((d) => d.key === distance)!.label;
 
   return (
@@ -55,8 +54,8 @@ export function Finder({ today, months, races, longRuns, canAdd }: Props) {
               Zone
             </label>
             <select id="region" value={region} onChange={(e) => setRegion(e.target.value)} className={select}>
-              {REGIONS.map((r) => (
-                <option key={r}>{r}</option>
+              {PLACES.map((p) => (
+                <option key={p.id} value={p.name}>{p.name === "France" ? "Toute la France" : p.name}</option>
               ))}
             </select>
           </div>
@@ -75,7 +74,7 @@ export function Finder({ today, months, races, longRuns, canAdd }: Props) {
         </div>
         <div className="flex flex-col gap-3 border-t border-line pt-4">
           <a
-            href={search.url}
+            href={finishersUrl(distance, region, month)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex min-h-11 items-center justify-center bg-cyan px-5 text-center text-sm font-bold tracking-[2px] text-night no-underline hover:bg-cyan-light hover:text-night"
@@ -85,17 +84,8 @@ export function Finder({ today, months, races, longRuns, canAdd }: Props) {
           <p className="leading-snug text-ink-soft">
             Filtres déjà réglés :{" "}
             <strong className="text-ink">
-              {distanceName} · {search.zoneSet && `${region} · `}
-              {monthName(month)}
+              {distanceName} · {region} · {monthName(month)}
             </strong>
-            .
-            {!search.zoneSet && (
-              <>
-                {" "}
-                Sur leur site, choisis le lieu :{" "}
-                <strong className="text-yellow">{region === "Toute la France" ? "France" : region}</strong>.
-              </>
-            )}
           </p>
           {canAdd && (
             <>

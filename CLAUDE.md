@@ -71,7 +71,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 - Après la course principale, `recoveryPlan` ajoute 1 à 4 semaines à l'affichage (`PlanView.recovery`), jamais enregistrées. Les courses secondaires y sont intégrées aussi.
 
 **Trouver une course** (`training/race-finder.ts`)
-- **Ne jamais récupérer les courses de Finishers** : leurs conditions (article 13.4) l'interdisent, IA et calendriers compris. La page ouvre seulement leur site, avec les filtres dans l'adresse (`finishersSearch`). L'identifiant d'une zone (`FINISHERS_ZONES`) se relève dans l'adresse d'une recherche faite à la main : demander le lien à l'utilisateur. Sans lui, la zone reste à choisir chez eux. Aucun calendrier libre trouvé en décembre 2026.
+- **Ne jamais récupérer les courses de Finishers** : leurs conditions (article 13.4) l'interdisent, IA et calendriers compris. La page ouvre seulement leur site, avec les filtres dans l'adresse (`finishersUrl`). L'identifiant d'un lieu (`PLACES`) se relève dans l'adresse d'une recherche faite à la main : si l'un d'eux ne marche plus, demander le lien à l'utilisateur. Aucun calendrier libre trouvé en décembre 2026.
 - Week-ends jugés par des règles fixes : 14 jours libres autour de la course principale, récupération des autres, distance à 1,3 fois au plus ce qui aura été couru.
 
 **Zones** (`zones.ts`)

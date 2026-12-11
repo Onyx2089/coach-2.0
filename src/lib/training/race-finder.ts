@@ -9,54 +9,54 @@ export const FINDER_DISTANCES = [
   { key: 42195, label: "Marathon" },
 ] as const;
 
-export const REGIONS = [
-  "Toute la France",
-  "Auvergne-Rhône-Alpes",
-  "Bourgogne-Franche-Comté",
-  "Bretagne",
-  "Centre-Val de Loire",
-  "Corse",
-  "Grand Est",
-  "Hauts-de-France",
-  "Île-de-France",
-  "Normandie",
-  "Nouvelle-Aquitaine",
-  "Occitanie",
-  "Pays de la Loire",
-  "Provence-Alpes-Côte d’Azur",
-] as const;
-
 /**
- * Identifiants des zones chez Finishers (`location_v`), relevés dans l'adresse de recherches faites à
- * la main sur leur site. Une zone absente d'ici reste à choisir chez eux.
+ * Lieux de la recherche : nom et identifiant chez Finishers (`location_v`), relevés à la main dans
+ * l'adresse de leur page de recherche.
  */
-const FINISHERS_ZONES: Partial<Record<string, string>> = {
-  "Île-de-France": "c9bc59ed-d09a-4e87-ba52-8422e00f902d",
-};
+export const PLACES: readonly { name: string; id: string }[] = [
+  { name: "France", id: "02f131b5-2117-4cc2-8074-e2330779abe8" },
+  { name: "Auvergne-Rhône-Alpes", id: "8a62ee87-b57d-4ece-8d19-67e8026f5793" },
+  { name: "Bourgogne-Franche-Comté", id: "af420965-fd50-43f2-b1cf-0c2ee1cbe649" },
+  { name: "Bretagne", id: "63f447f4-fea3-45c4-ab98-b6235c0b8d1a" },
+  { name: "Centre-Val de Loire", id: "eca9ef37-10fc-420f-bbaa-728281a07860" },
+  { name: "Corse", id: "71cc05a9-7df1-4ad8-8a96-0ea0e4e3038e" },
+  { name: "Grand Est", id: "57520827-8dc7-4f44-a554-0b6ed5700e02" },
+  { name: "Hauts-de-France", id: "d94645df-7dcd-4950-99b1-582d8c009024" },
+  { name: "Île-de-France", id: "c9bc59ed-d09a-4e87-ba52-8422e00f902d" },
+  { name: "Normandie", id: "e8a57e13-f312-42ea-b82b-4763c8a71efc" },
+  { name: "Nouvelle-Aquitaine", id: "08b180e9-8083-4ca9-811a-2ac481ef3a11" },
+  { name: "Occitanie", id: "05422728-9791-480e-979b-a64e381c0f91" },
+  { name: "Pays de la Loire", id: "ef434e6b-4462-49bf-9cab-b1e44747350e" },
+  { name: "Provence-Alpes-Côte d'Azur", id: "d4cb7b23-d4f5-4194-803e-08fdd9903ebc" },
+];
 
 /** Distances acceptées autour de la distance choisie (m), comme dans leur filtre. */
 const MARGIN_M = 1000;
 
 /**
- * Recherche Finishers avec les filtres déjà réglés : courses sur route, distance, mois (AAAA-MM) et zone.
+ * Recherche Finishers avec les filtres déjà réglés : courses sur route, distance, mois (AAAA-MM) et lieu.
  * Leurs conditions interdisent de récupérer leurs courses (article 13.4) : on ouvre seulement leur
- * site, rien n'est lu ni copié. `zoneSet` : faux si la zone reste à choisir.
+ * site, rien n'est lu ni copié.
  */
-export function finishersSearch(distanceM: number, region: string, month: string): { url: string; zoneSet: boolean } {
-  const zone = FINISHERS_ZONES[region];
+export function finishersUrl(distanceM: number, place: string, month: string): string {
+  const { name, id } = PLACES.find((p) => p.name === place) ?? PLACES[0];
   const seconds = (ymd: string) => parisMidnight(ymd).getTime() / 1000;
   const first = `${month}-01`;
   const next = `${addDays(first, 31).slice(0, 7)}-01`;
   const km = Math.round(distanceM / 1000) * 1000;
   const query = new URLSearchParams({
     discipline: "road",
-    ...(zone && { location_t: "level1AdminArea", location_l: region, location_v: zone, location_r: "20" }),
+    location_t: name === "France" ? "country" : "level1AdminArea",
+    location_l: name,
+    location_v: id,
+    location_r: "20",
     start: String(seconds(first)),
     end: String(seconds(next) - 1),
     dmin: String(km - MARGIN_M),
     dmax: String(km + MARGIN_M),
   });
-  return { url: `https://www.finishers.com/courses?${query}`, zoneSet: zone !== undefined };
+  // Espaces écrits comme dans leurs adresses.
+  return `https://www.finishers.com/courses?${query.toString().replaceAll("+", "%20")}`;
 }
 
 /** Course déjà prévue. */
