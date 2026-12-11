@@ -30,6 +30,13 @@
 @layer base {
   html {
     background-color: var(--color-night);
+    /* Place de la barre de défilement toujours réservée : la page ne bouge pas quand elle disparaît. */
+    scrollbar-gutter: stable;
+  }
+
+  /* Menu ouvert (main-nav.tsx) : la page derrière ne défile plus. */
+  html:has(#menu-principal:popover-open) {
+    overflow: hidden;
   }
 
   body {

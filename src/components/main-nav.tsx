@@ -34,6 +34,7 @@ const GROUPS = [
   },
 ];
 
+/** Repris dans globals.css, pour bloquer le défilement de la page quand le menu est ouvert. */
 const MENU_ID = "menu-principal";
 const closeMenu = () => document.getElementById(MENU_ID)?.hidePopover();
 
@@ -112,7 +113,7 @@ export function MainNav({ settings, children }: { settings?: ReactNode; children
         id={MENU_ID}
         popover="auto"
         aria-label="Navigation principale"
-        className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(320px,86vw)] overflow-y-auto border-0 border-l border-cyan bg-panel text-ink shadow-[0_0_28px_color-mix(in_srgb,var(--color-cyan)_40%,transparent)] backdrop:bg-night/75"
+        className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(320px,86vw)] overflow-y-auto overscroll-contain border-0 border-l border-cyan bg-panel text-ink shadow-[0_0_28px_color-mix(in_srgb,var(--color-cyan)_40%,transparent)] backdrop:bg-night/75"
       >
         <div className="flex min-h-full flex-col gap-5 p-5">
           <div className="flex items-center justify-between">
