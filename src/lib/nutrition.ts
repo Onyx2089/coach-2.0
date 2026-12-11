@@ -5,10 +5,7 @@ import { activities } from "@/db/schema";
 import { requireViewer } from "./auth";
 import { parisDay } from "./dates";
 import { getPlan, type PlanSession } from "./plan";
-import { getRaces, type Race } from "./races";
 import type { RunType } from "./run";
-import { predictTime } from "./training/zones";
-import { getZones } from "./zones";
 
 export type LastRun = {
   id: number;
@@ -23,18 +20,10 @@ export type LastRun = {
   waterMl: number | null;
 };
 
-/** `durationS` : temps visé, sinon estimation prudente. */
-export type FuelRace = Race & { durationS: number };
-
 export type NutritionPage = {
-  today: string;
   next: PlanSession | null;
   lastRun: LastRun | null;
-  races: FuelRace[];
 };
-
-/** Allure supposée (s/km) quand aucun effort récent ne permet d'estimer un temps. */
-const DEFAULT_PACE = 420;
 
 const positive = (v: unknown) => (Number(v) > 0 ? Number(v) : null);
 
@@ -70,16 +59,6 @@ async function getLastRun(): Promise<LastRun | null> {
 
 export async function getNutritionPage(): Promise<NutritionPage> {
   await requireViewer();
-  const [plan, { today, races }, zones, lastRun] = await Promise.all([getPlan(), getRaces(), getZones(), getLastRun()]);
-  return {
-    today,
-    next: plan?.next ?? null,
-    lastRun,
-    races: races
-      .filter((r) => r.date >= today)
-      .map((r) => ({
-        ...r,
-        durationS: r.targetTimeS ?? predictTime(zones.efforts, r.distanceM)?.to ?? (r.distanceM / 1000) * DEFAULT_PACE,
-      })),
-  };
+  const [plan, lastRun] = await Promise.all([getPlan(), getLastRun()]);
+  return { next: plan?.next ?? null, lastRun };
 }

@@ -47,7 +47,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 | `/plan?s=<id>` | Grille semaines × jours, séance choisie et sa cible |
 | `/courses` | Course principale et courses secondaires |
 | `/zones` | Zones FC et allures cibles |
-| `/nutrition?course=<id>` | Prochaine séance, dernière sortie, préparation des courses |
+| `/nutrition` | Formulaire (séance, durée, temps pour manger) et quoi manger avant, pendant, après ; banque d'aliments ; dernière sortie |
 | `/rapports/AAAA-MM-JJ` | Rapport d'une semaine (daté du lundi). Régénérer, Envoyer par mail et la question à Claude sont désactivés |
 | `/historique?type=…&seance=…` | Séances filtrables, correction du type |
 | `/seance/<id>` | Carte, courbes, splits, zones FC, compte rendu automatique, compte rendu de Claude, ressenti |
@@ -82,8 +82,10 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 - Règles fixes, sans IA, calculées à la lecture, rien n'est enregistré : résumé, points forts, points à améliorer (3 au plus), **un seul** conseil et les repères de la prochaine séance (du plan pour la dernière course), puis le détail (prévu, cœur, déroulé, foulée, effet Garmin, comparaison, contexte, ressenti), replié sur téléphone. Une partie sans donnée n'apparaît pas. Distinct du compte rendu de Claude (`claude_note`), affiché seulement s'il existe.
 - Séance facile à plus de 30 % en zones 4 et 5 : simple remarque si la fréquence moyenne dépasse de 5 bpm au plus le début de la zone 4, alerte au-delà (`easyWarning` dans `training/analysis.ts`, aussi sur l'écran Plan).
 
-**Nutrition** (`nutrition.ts`)
-- Conseils selon la durée estimée. Dépense et eau viennent de `calories` et `waterEstimated` (`activities.raw`). Pas de journal de repas, aucune contrainte alimentaire.
+**Nutrition** (`nutrition.ts`, `training/foods.ts`)
+- Le formulaire est réglé au départ sur la prochaine séance, calculé dans le navigateur, rien n'est enregistré. Quantités pour 70 kg (`REFERENCE_KG`).
+- Les idées de repas sont des portions de la banque `FOODS` : leur total de glucides est calculé, il doit rester proche de la quantité conseillée.
+- Dernière sortie : dépense et eau viennent de `calories` et `waterEstimated` (`activities.raw`). Pas de journal de repas, aucune contrainte alimentaire.
 
 **Progression** (`progress.ts`)
 - Temps estimés avec Riegel, sur les mêmes efforts soutenus que Zones (`isSustained`). Les mois sont comparés **arrêtés au même jour**. VO2max = `vO2MaxValue` dans `activities.raw`.
