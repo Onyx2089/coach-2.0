@@ -122,7 +122,7 @@ Le schéma commenté est dans `src/db/schema.ts`. À savoir en plus :
 ## 7. Accès et sécurité
 
 - **Connexion** : mot de passe `APP_PASSWORD` → cookie signé (HMAC, `SESSION_SECRET`, 30 jours). Seules routes publiques : `/login` et `/api/cron/*` (protégées par `Authorization: Bearer $CRON_SECRET`, envoyé par Vercel Cron).
-- **Invités** : second champ sur `/login`, lecture seule, sans Config. Mot de passe : variable `GUEST_PASSWORD`. Le changer déconnecte tous les invités ; sans elle, l'accès invité est fermé. Le proxy refuse à un invité toute requête autre que GET ou HEAD. Cacher certaines informations (GPS, ressentis…) : à voir plus tard avec l'utilisateur.
+- **Invités** : second champ sur `/login`, lecture seule, sans Config. « MODE INVITÉ » s'affiche sous l'en-tête de tous les écrans (`src/app/(app)/layout.tsx`). Mot de passe : variable `GUEST_PASSWORD`. Le changer déconnecte tous les invités ; sans elle, l'accès invité est fermé. Le proxy refuse à un invité toute requête autre que GET ou HEAD. Cacher certaines informations (GPS, ressentis…) : à voir plus tard avec l'utilisateur.
 - **Anti-force brute** (`src/lib/login-limit.ts`, table `login_attempts`) : 5 essais par IP et par mode (propriétaire, invité) sur 15 min, comptés **avant** de vérifier le mot de passe. IP stockée en HMAC. Si la base ne répond pas, la connexion est refusée.
 - **RLS** activée sur toutes les tables : l'API REST publique de Supabase ne voit rien.
 - **Clé Garmin** : saisie dans Config, vérifiée, puis stockée chiffrée (AES-256-GCM, `src/lib/crypto.ts`) dans `settings.garmin_api_key_enc`. Elle a priorité sur `GARMIN_API_KEY` (`src/lib/garmin/key.ts`).

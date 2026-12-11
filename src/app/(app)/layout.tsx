@@ -7,7 +7,7 @@ import { logout } from "../login/actions";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col gap-6">
-      <header className="flex items-center justify-between gap-4">
+      <header className="relative flex items-center justify-between gap-4">
         <Link
           href="/"
           aria-label="Coach 2.0, retour au dashboard"
@@ -27,12 +27,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Suspense fallback={null}>
             <OwnerOnly
               fallback={
-                <>
-                  <p className="px-4 pt-2 text-ink-soft">Mode invité · lecture seule</p>
-                  <Link href="/login" className="flex min-h-11 items-center px-4 font-bold">
-                    Se connecter autrement ›
-                  </Link>
-                </>
+                <Link href="/login" className="flex min-h-11 items-center px-4 font-bold">
+                  Se connecter autrement ›
+                </Link>
               }
             >
               <form action={logout}>
@@ -46,6 +43,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </OwnerOnly>
           </Suspense>
         </MainNav>
+        {/* Posé dans l'espace sous l'en-tête : son arrivée ne décale pas la page. */}
+        <Suspense fallback={null}>
+          <OwnerOnly
+            fallback={
+              <p className="absolute top-full left-0 -mt-1.5 flex items-center gap-2 text-[13px] leading-5 font-bold tracking-[1px] whitespace-nowrap text-yellow">
+                <span aria-hidden="true" className="size-2 rounded-full bg-yellow shadow-[0_0_8px_var(--color-yellow)]" />
+                MODE INVITÉ · LECTURE SEULE
+              </p>
+            }
+          >
+            {null}
+          </OwnerOnly>
+        </Suspense>
       </header>
       {children}
     </div>
