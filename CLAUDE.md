@@ -17,7 +17,8 @@ Application web perso, un seul utilisateur : elle récupère les courses d'une m
 ## 2. Règles à respecter
 
 - **La base est partagée entre le local et la production** : toute écriture est visible en ligne tout de suite. Tester les écritures sur une base jetable.
-- **Accès aux données** : `requireAuth()` (`src/lib/auth.ts`) dans chaque lecture, Server Action et Route Handler, en plus de `src/proxy.ts`.
+- **Accès aux données** (`src/lib/auth.ts`), en plus de `src/proxy.ts` : `requireAuth()` (propriétaire seul) dans chaque écriture, Server Action et Route Handler ; `requireViewer()` (propriétaire ou invité) seulement dans les lectures que les invités peuvent voir. En cas de doute : `requireAuth()`.
+- **Bouton ou formulaire qui modifie** : l'entourer de `<OwnerOnly>` (`src/components/owner-only.tsx`), les invités ne doivent pas le voir.
 - **Secrets** : `.env.local` en local, variables d'environnement sur Vercel. Jamais commités, jamais affichés.
 - **Client `postgres`** : garder `max_pipeline: 1` (`src/db/index.ts`), sinon les requêtes simultanées se figent dans le pooler Supabase.
 - **Nouvelle table** : activer la RLS (`.enableRLS()`).
@@ -54,7 +55,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression, Records et Stats : tout e
 | `/stats?periode=3m\|6m\|1a` | Jours de course, forme / fatigue, allure en endurance, totaux |
 | `/progression` | Route vers la course, temps estimés, mois comparés, VO2max |
 | `/records?succes=debloques\|en-cours` | Records personnels et succès |
-| `/config` | Clé Garmin, réglages du rapport (pas encore utilisés) |
+| `/config` | Clé Garmin, réglages du rapport (pas encore utilisés). Propriétaire seul |
 
 **Plan** (`generate.ts`, `draft.ts`, `match.ts`, `pace.ts`)
 - **Les entraînements sont en durée** (`planned_sessions.target_duration_s`), seules les courses sont en distance (durée NULL). Les kilomètres affichés sont une **idée, jamais un objectif** : durée × allure habituelle (`usualPace` : médiane des 10 derniers footings, sans les fractionnés reconnus à leur nom), recalculés à la lecture. `target_distance_m` ne sert donc que pour les courses.
@@ -120,11 +121,12 @@ Le schéma commenté est dans `src/db/schema.ts`. À savoir en plus :
 
 ## 7. Accès et sécurité
 
-- **Connexion** : mot de passe unique `APP_PASSWORD` → cookie signé (HMAC, `SESSION_SECRET`, 30 jours). Seules routes publiques : `/login` et `/api/cron/*` (protégées par `Authorization: Bearer $CRON_SECRET`, envoyé par Vercel Cron).
-- **Anti-force brute** (`src/lib/login-limit.ts`, table `login_attempts`) : 5 essais par IP sur 15 min, comptés **avant** de vérifier le mot de passe. IP stockée en HMAC. Si la base ne répond pas, la connexion est refusée.
+- **Connexion** : mot de passe `APP_PASSWORD` → cookie signé (HMAC, `SESSION_SECRET`, 30 jours). Seules routes publiques : `/login` et `/api/cron/*` (protégées par `Authorization: Bearer $CRON_SECRET`, envoyé par Vercel Cron).
+- **Invités** : second champ sur `/login`, lecture seule, sans Config. Mot de passe : variable `GUEST_PASSWORD`. Le changer déconnecte tous les invités ; sans elle, l'accès invité est fermé. Le proxy refuse à un invité toute requête autre que GET ou HEAD. Cacher certaines informations (GPS, ressentis…) : à voir plus tard avec l'utilisateur.
+- **Anti-force brute** (`src/lib/login-limit.ts`, table `login_attempts`) : 5 essais par IP et par mode (propriétaire, invité) sur 15 min, comptés **avant** de vérifier le mot de passe. IP stockée en HMAC. Si la base ne répond pas, la connexion est refusée.
 - **RLS** activée sur toutes les tables : l'API REST publique de Supabase ne voit rien.
 - **Clé Garmin** : saisie dans Config, vérifiée, puis stockée chiffrée (AES-256-GCM, `src/lib/crypto.ts`) dans `settings.garmin_api_key_enc`. Elle a priorité sur `GARMIN_API_KEY` (`src/lib/garmin/key.ts`).
-- **Variables Vercel** : `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`, `ENCRYPTION_KEY`, `GARMIN_API_KEY`. `ENCRYPTION_KEY` doit être identique en local et en production, sinon la clé enregistrée est illisible et on retombe sur `GARMIN_API_KEY`.
+- **Variables Vercel** : `DATABASE_URL`, `APP_PASSWORD`, `GUEST_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`, `ENCRYPTION_KEY`, `GARMIN_API_KEY`. `ENCRYPTION_KEY` doit être identique en local et en production, sinon la clé enregistrée est illisible et on retombe sur `GARMIN_API_KEY`.
 
 ## 8. Plus tard
 

@@ -2,7 +2,7 @@ import "server-only";
 import { asc, desc, eq, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { activities, goals, settings, trainingPlans, weeklyReports } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireViewer } from "./auth";
 import { addDays, dayAsDate, isoWeek, parisMidnight, weekStartOf } from "./dates";
 
 export type RunType = (typeof activities.$inferSelect)["type"];
@@ -44,7 +44,7 @@ const pace = (t: WeekTotals) => (t.distanceM > 0 ? t.durationS / (t.distanceM / 
 
 export async function getDashboard(at?: Date): Promise<DashboardData> {
   // La session (cookie) est lue avant l'heure courante : c'est elle qui rend la page dynamique.
-  await requireAuth();
+  await requireViewer();
   const now = at ?? new Date();
 
   const weekStart = weekStartOf(now);

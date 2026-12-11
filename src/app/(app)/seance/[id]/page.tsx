@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { FeelingSummary } from "@/components/feeling-summary";
 import { NeonMap } from "@/components/neon-map";
 import { RunCharts } from "@/components/run-charts";
+import { OwnerOnly } from "@/components/owner-only";
 import { HrZones, RunTypeForm } from "@/components/run-details";
 import { getFeeling } from "@/lib/feeling";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
@@ -96,9 +97,11 @@ async function Session({ params }: { params: PageProps<"/seance/[id]">["params"]
           <h2 className="mb-3 font-display text-[15px] tracking-[3px] text-cyan">ZONES // FC</h2>
           <HrZones zones={run.hrZones} />
         </section>
-        <section className="panel-plain min-w-0 flex-[1_1_300px] p-[18px]">
-          <RunTypeForm id={run.id} type={run.type} />
-        </section>
+        <OwnerOnly>
+          <section className="panel-plain min-w-0 flex-[1_1_300px] p-[18px]">
+            <RunTypeForm id={run.id} type={run.type} />
+          </section>
+        </OwnerOnly>
       </div>
 
       <div className="flex flex-wrap items-start gap-5">
@@ -136,9 +139,11 @@ function FeelingPanel({ runId, feeling }: { runId: number; feeling: Feeling | nu
           <p className="text-ink-soft">Pas encore noté.</p>
         )}
       </div>
-      <Link href={`/ressenti?seance=${runId}`} className="inline-flex max-sm:ml-auto min-h-11 items-center font-bold">
-        {feeling ? "Modifier ›" : "Noter mon ressenti ›"}
-      </Link>
+      <OwnerOnly>
+        <Link href={`/ressenti?seance=${runId}`} className="inline-flex max-sm:ml-auto min-h-11 items-center font-bold">
+          {feeling ? "Modifier ›" : "Noter mon ressenti ›"}
+        </Link>
+      </OwnerOnly>
     </section>
   );
 }

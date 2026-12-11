@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { OwnerOnly } from "@/components/owner-only";
 import { dayAsDate } from "@/lib/dates";
 import { formatDuration, formatPace } from "@/lib/format";
 import { getRaces, type Race } from "@/lib/races";
@@ -36,7 +37,7 @@ async function Races({ searchParams }: Pick<PageProps<"/courses">, "searchParams
       <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-base tracking-[3px] text-cyan">À VENIR</h2>
-          {upcoming.length === 0 && <p className="panel-plain p-[18px]">Aucune course prévue. Ajoute la première.</p>}
+          {upcoming.length === 0 && <p className="panel-plain p-[18px]">Aucune course prévue.</p>}
           <ul className="flex flex-col gap-3">
             {upcoming.map((r) => (
               <RaceCard key={r.id} race={r} today={today} />
@@ -54,9 +55,11 @@ async function Races({ searchParams }: Pick<PageProps<"/courses">, "searchParams
           </section>
         )}
       </div>
-      <div id="formulaire" className="min-w-0 flex-[1_1_420px] scroll-mt-4">
-        <RaceForm key={editing?.id ?? "new"} race={editing} today={today} />
-      </div>
+      <OwnerOnly>
+        <div id="formulaire" className="min-w-0 flex-[1_1_420px] scroll-mt-4">
+          <RaceForm key={editing?.id ?? "new"} race={editing} today={today} />
+        </div>
+      </OwnerOnly>
     </div>
   );
 }
@@ -88,34 +91,36 @@ function RaceCard({ race: r, today }: { race: Race; today: string }) {
           {r.targetTimeS ? `viser ${formatDuration(r.targetTimeS)} (${formatPace(r.targetTimeS / km)} /km)` : "la finir"}
         </span>
       </p>
-      <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3">
-        <Link
-          href={`/courses?modifier=${r.id}#formulaire`}
-          aria-label={`Modifier ${r.name}`}
-          className="flex min-h-11 items-center border border-cyan px-4 text-sm font-bold tracking-[2px] text-cyan no-underline hover:bg-cyan/10 hover:text-cyan"
-        >
-          MODIFIER
-        </Link>
-        <details>
-          <summary
-            aria-label={`Supprimer ${r.name}`}
-            className="flex min-h-11 cursor-pointer list-none items-center border border-line px-4 text-sm font-bold tracking-[2px] text-ink-soft hover:border-pink hover:text-pink"
+      <OwnerOnly>
+        <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3">
+          <Link
+            href={`/courses?modifier=${r.id}#formulaire`}
+            aria-label={`Modifier ${r.name}`}
+            className="flex min-h-11 items-center border border-cyan px-4 text-sm font-bold tracking-[2px] text-cyan no-underline hover:bg-cyan/10 hover:text-cyan"
           >
-            SUPPRIMER
-          </summary>
-          <form action={deleteRaceAction} className="mt-2 flex flex-col items-start gap-2">
-            <input type="hidden" name="id" value={r.id} />
-            <p className="text-[15px]">
-              {r.main
-                ? "C’est ta course principale : sans elle, l’écran Plan n’a plus d’objectif."
-                : "Les séances d’origine du plan reviendront."}
-            </p>
-            <button className="min-h-11 cursor-pointer bg-pink px-4 text-sm font-bold tracking-[2px] text-night">
-              OUI, SUPPRIMER
-            </button>
-          </form>
-        </details>
-      </div>
+            MODIFIER
+          </Link>
+          <details>
+            <summary
+              aria-label={`Supprimer ${r.name}`}
+              className="flex min-h-11 cursor-pointer list-none items-center border border-line px-4 text-sm font-bold tracking-[2px] text-ink-soft hover:border-pink hover:text-pink"
+            >
+              SUPPRIMER
+            </summary>
+            <form action={deleteRaceAction} className="mt-2 flex flex-col items-start gap-2">
+              <input type="hidden" name="id" value={r.id} />
+              <p className="text-[15px]">
+                {r.main
+                  ? "C’est ta course principale : sans elle, l’écran Plan n’a plus d’objectif."
+                  : "Les séances d’origine du plan reviendront."}
+              </p>
+              <button className="min-h-11 cursor-pointer bg-pink px-4 text-sm font-bold tracking-[2px] text-night">
+                OUI, SUPPRIMER
+              </button>
+            </form>
+          </details>
+        </div>
+      </OwnerOnly>
     </li>
   );
 }

@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { activities } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireViewer } from "./auth";
 import type { RunDetail } from "./history";
 import { decodePolyline, type KmSplit, type Streams } from "./garmin/details";
 
@@ -31,7 +31,7 @@ export type RunPage = {
 };
 
 export async function getRunPage(id: number): Promise<RunPage | null> {
-  await requireAuth();
+  await requireViewer();
   const [r] = await db.select().from(activities).where(eq(activities.id, id));
   if (!r) return null;
 

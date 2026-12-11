@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { OwnerOnly } from "@/components/owner-only";
 import { notFound } from "next/navigation";
 import { addDays, dayAsDate, isoWeek } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
@@ -133,24 +134,26 @@ function ReportView({ report }: { report: Report }) {
             Semaine du {dotted(report.weekStart)} au {dotted(addDays(report.weekStart, 6))}
           </p>
         </div>
-        <div className="flex flex-col gap-1 sm:items-end">
-          <div className="flex flex-wrap gap-2">
-            {["RÉGÉNÉRER", "ENVOYER PAR MAIL"].map((label) => (
-              <button
-                key={label}
-                type="button"
-                disabled
-                aria-describedby="actions-soon"
-                className="min-h-11 cursor-not-allowed border border-cyan/50 bg-transparent px-4 text-sm font-bold tracking-[2px] text-cyan/50"
-              >
-                {label}
-              </button>
-            ))}
+        <OwnerOnly>
+          <div className="flex flex-col gap-1 sm:items-end">
+            <div className="flex flex-wrap gap-2">
+              {["RÉGÉNÉRER", "ENVOYER PAR MAIL"].map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  disabled
+                  aria-describedby="actions-soon"
+                  className="min-h-11 cursor-not-allowed border border-cyan/50 bg-transparent px-4 text-sm font-bold tracking-[2px] text-cyan/50"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span id="actions-soon" className="text-xs text-ink-soft">
+              Disponible avec la génération par Claude
+            </span>
           </div>
-          <span id="actions-soon" className="text-xs text-ink-soft">
-            Disponible avec la génération par Claude
-          </span>
-        </div>
+        </OwnerOnly>
       </header>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]">
@@ -223,27 +226,29 @@ function ReportView({ report }: { report: Report }) {
         </section>
       )}
 
-      <form className="flex flex-wrap gap-2.5 border-t border-line pt-5" aria-describedby="ask-soon">
-        <label htmlFor="q" className="sr-only">
-          Poser une question à Claude sur cette semaine
-        </label>
-        <input
-          id="q"
-          disabled
-          placeholder="> Poser une question à Claude sur cette semaine…"
-          className="min-h-11 flex-[1_1_300px] cursor-not-allowed border border-cyan/50 bg-night px-3.5 text-[17px] text-ink placeholder:text-ink-soft/70"
-        />
-        <button
-          type="button"
-          disabled
-          className="min-h-11 cursor-not-allowed bg-pink/50 px-5 text-[15px] font-bold tracking-[2px] text-night"
-        >
-          ENVOYER
-        </button>
-        <span id="ask-soon" className="w-full text-xs text-ink-soft">
-          Les questions à Claude arriveront avec l’écran Coach.
-        </span>
-      </form>
+      <OwnerOnly>
+        <form className="flex flex-wrap gap-2.5 border-t border-line pt-5" aria-describedby="ask-soon">
+          <label htmlFor="q" className="sr-only">
+            Poser une question à Claude sur cette semaine
+          </label>
+          <input
+            id="q"
+            disabled
+            placeholder="> Poser une question à Claude sur cette semaine…"
+            className="min-h-11 flex-[1_1_300px] cursor-not-allowed border border-cyan/50 bg-night px-3.5 text-[17px] text-ink placeholder:text-ink-soft/70"
+          />
+          <button
+            type="button"
+            disabled
+            className="min-h-11 cursor-not-allowed bg-pink/50 px-5 text-[15px] font-bold tracking-[2px] text-night"
+          >
+            ENVOYER
+          </button>
+          <span id="ask-soon" className="w-full text-xs text-ink-soft">
+            Les questions à Claude arriveront avec l’écran Coach.
+          </span>
+        </form>
+      </OwnerOnly>
     </article>
   );
 }

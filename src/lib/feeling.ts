@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, gt, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { activities, sessionFeedback } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireAuth, requireViewer } from "./auth";
 import { addDays, parisDay, parisMidnight } from "./dates";
 import type { DatedFeeling, Feeling } from "./training/feeling";
 
@@ -49,7 +49,7 @@ const toRun = ({ startedAt, effort, pain, painArea, note, ...run }: Row): Feelin
 
 /** Séance choisie (sinon la dernière) et séances récentes. */
 export async function getFeelingPage(id: number | null): Promise<{ selected: FeelingRun | null; runs: FeelingRun[] }> {
-  await requireAuth();
+  await requireViewer();
   const runs = (await query().orderBy(desc(activities.startedAt)).limit(LISTED)).map(toRun);
   if (id === null) return { selected: runs[0] ?? null, runs };
   const known = runs.find((r) => r.id === id);
@@ -60,21 +60,21 @@ export async function getFeelingPage(id: number | null): Promise<{ selected: Fee
 
 /** Dernière séance des derniers jours si son ressenti manque, pour le rappel du Dashboard. */
 export async function getRunToRate(): Promise<FeelingRun | null> {
-  await requireAuth();
+  await requireViewer();
   const since = parisMidnight(addDays(parisDay(new Date()).ymd, -REMIND_DAYS));
   const [row] = await query().where(gte(activities.startedAt, since)).orderBy(desc(activities.startedAt)).limit(1);
   return row && row.effort === null ? toRun(row) : null;
 }
 
 export async function getFeeling(activityId: number): Promise<Feeling | null> {
-  await requireAuth();
+  await requireViewer();
   const [f] = await db.select().from(sessionFeedback).where(eq(sessionFeedback.activityId, activityId));
   return f ? { effort: f.effort, pain: f.pain, painArea: f.painArea, note: f.note } : null;
 }
 
 /** Ressentis des séances courues depuis `from` (AAAA-MM-JJ) et notés après `after`. */
 export async function feelingsSince(from: string, after: Date): Promise<DatedFeeling[]> {
-  await requireAuth();
+  await requireViewer();
   const rows = await db
     .select({
       startedAt: activities.startedAt,

@@ -2,7 +2,7 @@ import "server-only";
 import { asc, desc, eq, gte, max } from "drizzle-orm";
 import { db } from "@/db";
 import { activities, goals } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireViewer } from "./auth";
 import { addDays, parisDay, parisMidnight } from "./dates";
 import { formatPace } from "./format";
 import { isSustained } from "./training/progress";
@@ -58,7 +58,7 @@ function split(zones: ZoneTimes[]) {
 }
 
 export async function getZones(): Promise<ZonesData> {
-  await requireAuth();
+  await requireViewer();
   const { ymd: today } = parisDay(new Date());
   const [rows, [top], [goal]] = await Promise.all([
     db

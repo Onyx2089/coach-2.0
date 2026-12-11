@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, lt, max } from "drizzle-orm";
 import { db } from "@/db";
 import { activities, goals, plannedSessions, settings, trainingPlans } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireAuth, requireViewer } from "./auth";
 import { addDays, parisDay, parisMidnight } from "./dates";
 import { feelingsSince } from "./feeling";
 import { DEFAULT_PACE_S, estimateDistance, round5min, usualPace } from "./training/pace";
@@ -106,7 +106,7 @@ async function nextRaceFrom(today: string): Promise<PlanPage["nextRace"]> {
 
 /** Courses secondaires : toutes celles qui ne sont pas l'objectif principal. */
 export async function secondaryRaces(): Promise<SecondaryRace[]> {
-  await requireAuth();
+  await requireViewer();
   const rows = await db.select().from(goals).where(eq(goals.active, false)).orderBy(asc(goals.raceDate));
   return rows.map((g) => ({
     id: g.id,
@@ -181,7 +181,7 @@ const toRows = (planId: number, sessions: GeneratedSession[], pace: number) =>
 
 /** Séances enregistrées du plan actif, sans les courses secondaires. */
 export async function plannedBase(): Promise<{ sessions: DatedSession[]; start: string; end: string } | null> {
-  await requireAuth();
+  await requireViewer();
   const [plan, pace] = await Promise.all([activePlan(), currentPace()]);
   return plan && { sessions: toDated(plan.startDate, await planRows(plan.id), pace), ...planRange(plan) };
 }
@@ -196,7 +196,7 @@ export async function getPlan(): Promise<PlanView | null> {
 
 /** `withRaces: false` : séances telles qu'enregistrées, sans les courses secondaires. */
 async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
-  await requireAuth();
+  await requireViewer();
   const { ymd: today } = parisDay(new Date());
   const [plan, pace] = await Promise.all([activePlan(), currentPace()]);
   if (!plan) return null;
@@ -338,7 +338,7 @@ async function loadPlan(withRaces: boolean): Promise<PlanView | null> {
 const targetOf = (text: string | null) => text?.match(/Allure visée : (\d+:\d\d)/)?.[1] ?? null;
 
 export async function getPlanPage(): Promise<PlanPage> {
-  await requireAuth();
+  await requireViewer();
   const { ymd: today } = parisDay(new Date());
   const [goal, plan, nextRace] = await Promise.all([activeGoal(), getPlan(), nextRaceFrom(today)]);
   const planned = plan?.mainRace;

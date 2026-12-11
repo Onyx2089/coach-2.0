@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fragment, Suspense, type CSSProperties } from "react";
 import Link from "next/link";
 import { Adjustment } from "@/components/adjustment";
+import { OwnerOnly } from "@/components/owner-only";
 import { addDays, dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getPlanPage, type PlanGoal, type PlanPage as PlanData, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
@@ -82,15 +83,22 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
       </div>
 
       {!goal ? (
-        <NoGoal />
+        <OwnerOnly fallback={<NoPlan />}>
+          <NoGoal />
+        </OwnerOnly>
       ) : !plan ? (
-        <Create goal={goal} start={start} />
+        <OwnerOnly fallback={<NoPlan />}>
+          <Create goal={goal} start={start} />
+        </OwnerOnly>
       ) : (
         <>
           {goalChanged && (
-            <p role="status" className="border-l-[3px] border-yellow bg-yellow/[0.07] px-4 py-3">
-              Ta course principale a changé depuis la création du plan. Refais le plan plus bas pour l’aligner sur elle.
-            </p>
+            <OwnerOnly>
+              <p role="status" className="border-l-[3px] border-yellow bg-yellow/[0.07] px-4 py-3">
+                Ta course principale a changé depuis la création du plan. Refais le plan plus bas pour l’aligner sur
+                elle.
+              </p>
+            </OwnerOnly>
           )}
           <div className="flex flex-wrap items-start gap-5">
             <div className="min-w-0 flex-[999_1_640px]">
@@ -99,20 +107,26 @@ async function Plan({ searchParams }: { searchParams: Promise<Search> }) {
             </div>
             <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-4 max-lg:order-first">
               {selected && <SessionDetail session={selected} isNext={selected.id === plan.next?.id} today={plan.today} />}
-              {plan.adjustment && <Adjustment {...plan.adjustment} />}
+              {plan.adjustment && (
+                <OwnerOnly>
+                  <Adjustment {...plan.adjustment} />
+                </OwnerOnly>
+              )}
               <Progress plan={plan} />
             </aside>
           </div>
           {start && (
-            <details className="panel-plain px-[22px] py-3">
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold tracking-[2px] text-ink-soft hover:text-ink">
-                CHANGER MES JOURS OU REFAIRE LE PLAN
-              </summary>
-              <p className="mt-2 mb-4 text-ink-soft">
-                Un nouveau plan remplace celui-ci et repart de ta forme actuelle. Tes courses Garmin restent intactes.
-              </p>
-              <PlanForm days={plan.days} longDay={plan.longDay} raceDate={goal.raceDate} start={start} submitLabel="REMPLACER LE PLAN" />
-            </details>
+            <OwnerOnly>
+              <details className="panel-plain px-[22px] py-3">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold tracking-[2px] text-ink-soft hover:text-ink">
+                  CHANGER MES JOURS OU REFAIRE LE PLAN
+                </summary>
+                <p className="mt-2 mb-4 text-ink-soft">
+                  Un nouveau plan remplace celui-ci et repart de ta forme actuelle. Tes courses Garmin restent intactes.
+                </p>
+                <PlanForm days={plan.days} longDay={plan.longDay} raceDate={goal.raceDate} start={start} submitLabel="REMPLACER LE PLAN" />
+              </details>
+            </OwnerOnly>
           )}
         </>
       )}
@@ -163,6 +177,10 @@ function Legend() {
       ))}
     </ul>
   );
+}
+
+function NoPlan() {
+  return <p className="panel-plain p-6">Pas encore de plan d’entraînement.</p>;
 }
 
 function NoGoal() {
@@ -514,8 +532,11 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
       )}
       {s.state === "attente" && (
         <p className="text-ink-soft">
-          Garmin n’a pas encore été synchronisé depuis cette journée. Si tu as couru, utilise le bouton Synchroniser du{" "}
-          <Link href="/">Dashboard</Link>.
+          Garmin n’a pas encore été synchronisé depuis cette journée.
+          <OwnerOnly>
+            {" "}
+            Si tu as couru, utilise le bouton Synchroniser du <Link href="/">Dashboard</Link>.
+          </OwnerOnly>
         </p>
       )}
       {s.state === "manque" && (

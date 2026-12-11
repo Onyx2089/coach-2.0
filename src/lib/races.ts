@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { goals } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireAuth, requireViewer } from "./auth";
 import { parisDay } from "./dates";
 import { plannedBase, secondaryRaces } from "./plan";
 import { applyRaces, diffSessions, raceWarnings, type SessionChange } from "./training/races";
@@ -28,7 +28,7 @@ export type RacePreview = {
 };
 
 export async function getRaces(): Promise<{ today: string; races: Race[] }> {
-  await requireAuth();
+  await requireViewer();
   const rows = await db.select().from(goals).orderBy(asc(goals.raceDate), asc(goals.id));
   return {
     today: parisDay(new Date()).ymd,

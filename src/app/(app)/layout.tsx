@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { MainNav } from "@/components/main-nav";
+import { ConfigLink, MainNav } from "@/components/main-nav";
+import { OwnerOnly } from "@/components/owner-only";
 import { logout } from "../login/actions";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -14,14 +16,28 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           COACH 2.0
         </Link>
         <MainNav>
-          <form action={logout}>
-            <button
-              type="submit"
-              className="min-h-11 w-full cursor-pointer px-4 text-left font-bold text-ink-soft hover:text-pink"
+          <Suspense fallback={null}>
+            <OwnerOnly
+              fallback={
+                <>
+                  <p className="px-4 pt-2 text-ink-soft">Mode invité · lecture seule</p>
+                  <Link href="/login" className="flex min-h-11 items-center px-4 font-bold">
+                    Se connecter autrement ›
+                  </Link>
+                </>
+              }
             >
-              Quitter
-            </button>
-          </form>
+              <ConfigLink />
+              <form action={logout}>
+                <button
+                  type="submit"
+                  className="min-h-11 w-full cursor-pointer px-4 text-left font-bold text-ink-soft hover:text-pink"
+                >
+                  Quitter
+                </button>
+              </form>
+            </OwnerOnly>
+          </Suspense>
         </MainNav>
       </header>
       {children}

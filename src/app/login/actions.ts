@@ -13,13 +13,14 @@ import {
 export type LoginState = { error?: string };
 
 export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const role = formData.get("mode") === "guest" ? "guest" : "owner";
   const password = String(formData.get("password") ?? "");
 
   let ok = false;
   try {
-    const ipHash = await clientIpHash();
+    const ipHash = await clientIpHash(role);
     // Si l'IP est bloquée, le mot de passe n'est même pas vérifié.
-    ok = (await consumeLoginAttempt(ipHash)) && password !== "" && checkPassword(password);
+    ok = (await consumeLoginAttempt(ipHash)) && checkPassword(role, password);
     if (ok) await clearLoginAttempts(ipHash);
   } catch (e) {
     // Compteur indisponible : on refuse plutôt que de laisser des essais illimités.
@@ -33,7 +34,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: "Connexion refusée. Vérifie le mot de passe ou réessaie plus tard." };
   }
 
-  (await cookies()).set(SESSION_COOKIE, createSessionToken(), {
+  (await cookies()).set(SESSION_COOKIE, createSessionToken(role), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

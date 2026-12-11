@@ -2,7 +2,7 @@ import "server-only";
 import { desc, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { activities } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireViewer } from "./auth";
 import { parisDay } from "./dates";
 import { getPlan, type PlanSession } from "./plan";
 import { getRaces, type Race } from "./races";
@@ -69,7 +69,7 @@ async function getLastRun(): Promise<LastRun | null> {
 }
 
 export async function getNutritionPage(): Promise<NutritionPage> {
-  await requireAuth();
+  await requireViewer();
   const [plan, { today, races }, zones, lastRun] = await Promise.all([getPlan(), getRaces(), getZones(), getLastRun()]);
   return {
     today,

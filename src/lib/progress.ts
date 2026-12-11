@@ -2,7 +2,7 @@ import "server-only";
 import { asc, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { activities } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireViewer } from "./auth";
 import { addDays, parisDay } from "./dates";
 import { getPlanPage } from "./plan";
 import {
@@ -35,7 +35,7 @@ export type ProgressPage = {
 };
 
 export async function getProgressPage(): Promise<ProgressPage> {
-  await requireAuth();
+  await requireViewer();
   const { ymd: today } = parisDay(new Date());
   const [rows, { goal, plan }] = await Promise.all([
     db

@@ -2,7 +2,7 @@ import "server-only";
 import { asc, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { activities } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireViewer } from "./auth";
 import { parisDay } from "./dates";
 import { computeBadges, computeRecords, type Badge, type Records } from "./training/records";
 
@@ -12,7 +12,7 @@ const hourFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "
 const numbers = (x: unknown): number[] => (Array.isArray(x) ? (x as number[]) : []);
 
 export async function getRecordsPage(): Promise<RecordsPage> {
-  await requireAuth();
+  await requireViewer();
   const rows = await db
     .select({
       id: activities.id,

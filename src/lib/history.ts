@@ -2,7 +2,7 @@ import "server-only";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { activities } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireViewer } from "./auth";
 
 export type RunType = (typeof activities.$inferSelect)["type"];
 
@@ -35,7 +35,7 @@ export type RunDetail = HistoryRun & {
 
 /** Toutes les courses, de la plus récente à la plus ancienne. */
 export async function listRuns(): Promise<HistoryRun[]> {
-  await requireAuth();
+  await requireViewer();
   return db
     .select({
       id: activities.id,
@@ -51,7 +51,7 @@ export async function listRuns(): Promise<HistoryRun[]> {
 }
 
 export async function getRun(id: number): Promise<RunDetail | null> {
-  await requireAuth();
+  await requireViewer();
   const [r] = await db
     .select({
       id: activities.id,

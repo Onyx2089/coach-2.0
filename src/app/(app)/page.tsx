@@ -1,6 +1,7 @@
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { Adjustment } from "@/components/adjustment";
+import { OwnerOnly } from "@/components/owner-only";
 import { SyncButton } from "@/components/sync-button";
 import { getRunToRate, type FeelingRun } from "@/lib/feeling";
 import { getPlan, type PlanView } from "@/lib/plan";
@@ -52,8 +53,10 @@ async function Dashboard() {
   const [data, plan, toRate] = await Promise.all([getDashboard(), getPlan(), getRunToRate()]);
   return (
     <DashboardView data={data} sessionsPlanned={plan?.weeks.find((w) => w.number === plan.currentWeek)?.sessions.length || null}>
-      {plan?.adjustment && <Adjustment {...plan.adjustment} />}
-      {toRate && <RateRun run={toRate} />}
+      <OwnerOnly>
+        {plan?.adjustment && <Adjustment {...plan.adjustment} />}
+        {toRate && <RateRun run={toRate} />}
+      </OwnerOnly>
       <NextSession plan={plan} hasGoal={data.goal !== null} />
     </DashboardView>
   );
@@ -196,7 +199,11 @@ function DashboardView({
                 : "Garmin link · jamais synchronisé"
               : "Garmin non configuré"}
           </span>
-          {data.garmin.configured && <SyncButton />}
+          {data.garmin.configured && (
+            <OwnerOnly>
+              <SyncButton />
+            </OwnerOnly>
+          )}
         </div>
       </div>
 

@@ -2,7 +2,7 @@ import "server-only";
 import { asc, gte } from "drizzle-orm";
 import { db } from "@/db";
 import { activities } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireViewer } from "./auth";
 import { addDays, parisDay, parisMidnight, weekStartOf } from "./dates";
 
 export const PERIODS = {
@@ -41,7 +41,7 @@ const MONTH_FMT = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "
 type Zones = Partial<Record<"z1" | "z2" | "z3" | "z4" | "z5", number>>;
 
 export async function getStats(period: PeriodKey, at?: Date): Promise<StatsData> {
-  await requireAuth();
+  await requireViewer();
   const now = at ?? new Date();
   const { weeks } = PERIODS[period];
 

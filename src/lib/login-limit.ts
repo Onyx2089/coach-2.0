@@ -5,6 +5,7 @@ import { eq, lt, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
 import { loginAttempts } from "@/db/schema";
+import type { Role } from "./session";
 
 // Au plus 5 essais par IP sur 15 minutes. Stocké en base : les fonctions Vercel
 // ne partagent pas leur mémoire, un compteur en mémoire serait contournable.
@@ -25,14 +26,15 @@ function normalizeIp(ip: string): string {
 }
 
 /**
- * Empreinte de l'IP du visiteur. Vercel réécrit x-forwarded-for, un client ne peut pas l'usurper.
+ * Empreinte de l'IP du visiteur, différente pour chaque mode : sinon une connexion invité réussie
+ * remettrait à zéro les essais sur le mot de passe du propriétaire. Vercel réécrit x-forwarded-for, un client ne peut pas l'usurper.
  * HMAC plutôt que SHA-256 simple : toutes les IPv4 se retrouvent vite par essais à partir d'un SHA-256.
  */
-export async function clientIpHash(): Promise<string> {
+export async function clientIpHash(role: Role): Promise<string> {
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "inconnue";
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new Error("SESSION_SECRET manquante");
-  return createHmac("sha256", secret).update(`login-ip:${normalizeIp(ip)}`).digest("hex");
+  return createHmac("sha256", secret).update(`login-ip:${role === "guest" ? "invite:" : ""}${normalizeIp(ip)}`).digest("hex");
 }
 
 /**

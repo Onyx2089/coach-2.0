@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { OwnerOnly } from "@/components/owner-only";
 import { HrZones, RunTypeForm } from "@/components/run-details";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getRun, listRuns, RUN_TYPES, type HistoryRun, type RunDetail, type RunType } from "@/lib/history";
@@ -213,7 +214,9 @@ function Detail({ run }: { run: RunDetail }) {
         </p>
       )}
 
-      <RunTypeForm id={run.id} type={run.type} className="border-t border-line pt-4" />
+      <OwnerOnly>
+        <RunTypeForm id={run.id} type={run.type} className="border-t border-line pt-4" />
+      </OwnerOnly>
 
       <Link
         href={`/seance/${run.id}`}

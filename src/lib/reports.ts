@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { activities, weeklyReports } from "@/db/schema";
-import { requireAuth } from "./auth";
+import { requireViewer } from "./auth";
 import { addDays, parisMidnight } from "./dates";
 import type { RunType } from "./run";
 
@@ -69,7 +69,7 @@ export type Report = {
 
 /** Archives : tous les rapports, du plus récent au plus ancien. */
 export async function listReports(): Promise<ReportListItem[]> {
-  await requireAuth();
+  await requireViewer();
   const rows = await db
     .select({ weekStart: weeklyReports.weekStart, stats: weeklyReports.stats })
     .from(weeklyReports)
@@ -105,7 +105,7 @@ function weekRuns(weekStart: string): Promise<ReportRun[]> {
 
 /** Un rapport (semaine donnée par son lundi YYYY-MM-DD), ou le plus récent. */
 export async function getReport(weekStart?: string): Promise<Report | null> {
-  await requireAuth();
+  await requireViewer();
   const base = db.select().from(weeklyReports);
   const [r] = weekStart
     ? await base.where(eq(weeklyReports.weekStart, weekStart)).limit(1)

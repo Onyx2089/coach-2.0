@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+/** Écrans visibles par tous ; Config, réservé au propriétaire, est dans `ConfigLink`. */
 const LINKS = [
   { href: "/", label: "Dashboard" },
   { href: "/plan", label: "Plan" },
@@ -16,7 +17,6 @@ const LINKS = [
   { href: "/stats", label: "Stats" },
   { href: "/progression", label: "Progression" },
   { href: "/records", label: "Records" },
-  { href: "/config", label: "Config" },
 ] as const;
 
 const MENU_ID = "menu-principal";
@@ -28,28 +28,37 @@ function isCurrent(pathname: string | null, href: string) {
   return pathname.startsWith(href) || (href === "/historique" && pathname.startsWith("/seance"));
 }
 
+function NavItem({ href, label, pathname }: { href: string; label: string; pathname: string | null }) {
+  const current = isCurrent(pathname, href);
+  return (
+    <Link
+      href={href}
+      onClick={closeMenu}
+      aria-current={current ? "page" : undefined}
+      className={`flex min-h-12 items-center border-l-[3px] px-4 text-xl font-bold no-underline ${
+        current
+          ? "border-cyan bg-cyan/10 text-cyan hover:text-cyan"
+          : "border-transparent text-ink hover:border-pink hover:bg-pink/10 hover:text-ink"
+      }`}
+    >
+      {label}
+    </Link>
+  );
+}
+
+/** Lien à part : les invités ne l'ont pas. À placer sous <Suspense>. */
+export function ConfigLink() {
+  return <NavItem href="/config" label="Config" pathname={usePathname()} />;
+}
+
 function NavLinks({ pathname }: { pathname: string | null }) {
   return (
     <ul className="flex flex-col">
-      {LINKS.map(({ href, label }) => {
-        const current = isCurrent(pathname, href);
-        return (
-          <li key={href}>
-            <Link
-              href={href}
-              onClick={closeMenu}
-              aria-current={current ? "page" : undefined}
-              className={`flex min-h-12 items-center border-l-[3px] px-4 text-xl font-bold no-underline ${
-                current
-                  ? "border-cyan bg-cyan/10 text-cyan hover:text-cyan"
-                  : "border-transparent text-ink hover:border-pink hover:bg-pink/10 hover:text-ink"
-              }`}
-            >
-              {label}
-            </Link>
-          </li>
-        );
-      })}
+      {LINKS.map((link) => (
+        <li key={link.href}>
+          <NavItem {...link} pathname={pathname} />
+        </li>
+      ))}
     </ul>
   );
 }

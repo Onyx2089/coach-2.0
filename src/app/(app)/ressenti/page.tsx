@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { FeelingSummary } from "@/components/feeling-summary";
+import { OwnerOnly } from "@/components/owner-only";
 import { formatDuration, formatKm } from "@/lib/format";
 import { getFeelingPage, type FeelingRun } from "@/lib/feeling";
 import { adviceFor } from "@/lib/training/feeling";
@@ -57,7 +58,11 @@ async function FeelingScreen({ searchParams }: { searchParams: PageProps<"/resse
                   <span className="w-[170px] shrink-0 text-ink-soft">
                     {SESSION_LABELS[r.type]} {formatKm(r.distanceM)}
                   </span>
-                  {r.feeling ? <FeelingSummary feeling={r.feeling} /> : <span className="text-cyan">Noter ›</span>}
+                  {r.feeling ? <FeelingSummary feeling={r.feeling} /> : (
+                    <OwnerOnly fallback={<span className="text-ink-soft">Pas noté</span>}>
+                      <span className="text-cyan">Noter ›</span>
+                    </OwnerOnly>
+                  )}
                 </Link>
               </li>
             ))}
@@ -91,7 +96,16 @@ function Selected({ run }: { run: FeelingRun }) {
           <p className="mt-2 leading-snug">{advice.text}</p>
         </section>
       )}
-      <FeelingForm key={run.id} runId={run.id} feeling={run.feeling} />
+      <OwnerOnly
+        fallback={
+          <section className="panel-plain p-[22px]">
+            {run.feeling ? <FeelingSummary feeling={run.feeling} /> : <p className="text-ink-soft">Pas encore noté.</p>}
+            {run.feeling?.note && <p className="mt-2 break-words whitespace-pre-line text-ink-soft">{run.feeling.note}</p>}
+          </section>
+        }
+      >
+        <FeelingForm key={run.id} runId={run.id} feeling={run.feeling} />
+      </OwnerOnly>
     </>
   );
 }

@@ -11,7 +11,14 @@ export default function LoginPage() {
           COACH 2.0
         </div>
         <h1 className="glitch mb-6 font-display text-2xl tracking-[2px] text-white">ACCESS_GATE</h1>
-        <LoginForm />
+        <LoginForm mode="owner" />
+        <div className="mt-8 flex flex-col gap-4 border-t border-line pt-6">
+          <div>
+            <h2 className="font-display text-base tracking-[3px] text-violet-light">INVITÉ</h2>
+            <p className="mt-1 text-ink-soft">Tu peux tout regarder, sans rien modifier.</p>
+          </div>
+          <LoginForm mode="guest" />
+        </div>
       </section>
     </main>
   );
