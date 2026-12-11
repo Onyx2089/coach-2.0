@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { LoadChart } from "@/components/load-chart";
+import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getStats, PERIODS, type HeatCell, type PeriodKey, type StatsData } from "@/lib/stats";
 
@@ -246,16 +247,84 @@ function Total({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function StatsSkeleton() {
-  const block = "animate-pulse border border-line bg-panel/60";
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Chargement des stats">
-      <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">DATA_LAB</h1>
-      <div className={`${block} h-[190px]`} />
-      <div className="flex flex-wrap gap-5">
-        <div className={`${block} h-[320px] flex-[1_1_440px]`} />
-        <div className={`${block} h-[320px] flex-[1_1_440px]`} />
+    <Loading label="Chargement des stats">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">DATA_LAB</h1>
+        <div className="flex gap-2">
+          {Object.values(PERIODS).map((p) => (
+            <Ghost key={p.label} className="px-3.5">
+              {p.label}
+            </Ghost>
+          ))}
+        </div>
       </div>
-      <div className={`${block} h-[90px]`} />
-    </div>
+
+      <section className="border border-line bg-panel/80 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2.5">
+          <h2 className="font-display text-[15px] tracking-[3px] text-cyan">COMMIT GRAPH // JOURS DE COURSE</h2>
+          <span className="text-[15px]">
+            <Txt n={26} />
+          </span>
+        </div>
+        <div className="mt-3.5 ml-[14px] overflow-hidden pb-3">
+          <div className="grid w-max grid-flow-col grid-rows-[repeat(7,14px)] auto-cols-[14px] gap-1">
+            {times(26 * 7, (i) => (
+              <Block key={i} className="size-3.5" />
+            ))}
+          </div>
+        </div>
+        <p className="mt-0.5 text-[13px]">
+          <Txt n={58} />
+        </p>
+      </section>
+
+      <div className="flex flex-wrap gap-5">
+        <section className="panel min-w-0 flex-[1_1_440px] p-5" style={{ ["--glow" as string]: "var(--color-cyan)" }}>
+          <h2 className="font-display text-[15px] tracking-[3px] text-cyan">FORME vs FATIGUE</h2>
+          <Block className="mt-3 h-[200px]" />
+          <p className="mt-2 text-sm">
+            <Txt n={90} />
+          </p>
+          <p className="mt-2 text-xs">
+            <Txt n={110} />
+          </p>
+        </section>
+        <section className="panel min-w-0 flex-[1_1_440px] p-5" style={{ ["--glow" as string]: "var(--color-pink)" }}>
+          <h2 className="font-display text-[15px] tracking-[3px] text-pink">ALLURE EN ENDURANCE</h2>
+          <p className="mt-2 font-display text-[28px] font-extrabold">
+            <Txt n={5} />
+          </p>
+          <p className="text-sm">
+            <Txt n={160} />
+          </p>
+          <div className="mt-3 flex flex-col gap-1.5 text-[15px]">
+            {times(6, (i) => (
+              <div key={i} className="flex items-center gap-2.5">
+                <span className="w-12">
+                  <Txt n={4} />
+                </span>
+                <Block className="h-3 flex-1" />
+                <span className="w-[120px] text-right">
+                  <Txt n={13} />
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3.5 text-xs text-ink-soft">Barre plus longue = plus rapide. Footings uniquement, allure min/km.</p>
+        </section>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))] border border-line bg-panel/80 px-5 py-[18px]">
+        {["Total", "Temps de course", "Jour favori", "Temps en zone 2"].map((label) => (
+          <div key={label}>
+            <p className="text-[13px] tracking-[2px] text-ink-soft uppercase">{label}</p>
+            <p className="font-display text-[19px] font-extrabold sm:text-[22px]">
+              <Txt n={7} />
+            </p>
+          </div>
+        ))}
+      </div>
+    </Loading>
   );
 }

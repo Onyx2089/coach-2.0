@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { OwnerOnly } from "@/components/owner-only";
+import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { HrZones, RunTypeForm } from "@/components/run-details";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getRun, listRuns, RUN_TYPES, type HistoryRun, type RunDetail, type RunType } from "@/lib/history";
@@ -229,18 +230,81 @@ function Detail({ run }: { run: RunDetail }) {
 }
 
 function HistorySkeleton() {
-  const block = "animate-pulse border border-line bg-panel/60";
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Chargement de l’historique">
-      <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">ARCHIVES</h1>
-      <div className="flex flex-wrap gap-5">
-        <div className="flex flex-[999_1_460px] flex-col gap-2">
-          {Array.from({ length: 7 }, (_, i) => (
-            <div key={i} className={`${block} h-[60px]`} />
+    <Loading label="Chargement de l’historique">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">ARCHIVES</h1>
+          <p className="mt-1">
+            <Txt n={11} />
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {["Tout", ...RUN_TYPES.filter((t) => t.key !== "autre").map((t) => t.label)].map((label) => (
+            <Ghost key={label} className="px-4 uppercase">
+              {label}
+            </Ghost>
           ))}
         </div>
-        <div className={`${block} h-[560px] flex-[1_1_320px]`} />
       </div>
-    </div>
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_460px] flex-col gap-5">
+          {[3, 6, 8, 12].map((rows) => (
+            <div key={rows}>
+              <p className="mb-2 text-sm font-bold tracking-[3px]">
+                <Txt n={13} />
+              </p>
+              <div className="flex flex-col gap-2">
+                {times(rows, (i) => (
+                  <div key={i} className="flex h-[69px] items-center gap-2.5 border border-line bg-panel/80 px-4 text-[17px] sm:gap-3.5">
+                    <span className="w-[58px] shrink-0 sm:w-[74px]">
+                      <Txt n={5} />
+                      <span className="block text-sm">
+                        <Txt n={5} />
+                      </span>
+                    </span>
+                    <Block className="h-6 w-20" />
+                    <span className="ml-auto">
+                      <Txt n={14} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="hidden min-w-0 flex-[1_1_320px] flex-col gap-4 border border-cyan bg-panel/90 p-6 lg:flex">
+          <div>
+            <p className="text-sm tracking-[2px]">
+              <Txt n={26} />
+            </p>
+            <p className="mt-1 font-display text-xl tracking-[2px]">
+              <Txt n={9} />
+            </p>
+            <p className="text-sm">
+              <Txt n={24} />
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            {["Distance", "Allure", "Durée", "FC moy. / max", "Dénivelé +", "Cadence (pas/min)"].map((label) => (
+              <div key={label} className="border border-line p-2.5">
+                <p className="text-[13px] tracking-[2px] text-ink-soft uppercase">{label}</p>
+                <p className="text-[20px] font-bold">
+                  <Txt n={8} />
+                </p>
+              </div>
+            ))}
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-bold tracking-[2px]">ZONES FC</h3>
+            <Block className="h-3" />
+            <p className="mt-1.5 text-[13px]">
+              <Txt n={42} />
+            </p>
+          </div>
+          <Ghost className="text-[17px]">VOIR LA SÉANCE COMPLÈTE ›</Ghost>
+        </div>
+      </div>
+    </Loading>
   );
 }

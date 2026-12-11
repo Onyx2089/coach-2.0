@@ -213,6 +213,9 @@ const BADGES: BadgeDef[] = [
   { group: "Style", code: "1.1", name: "Bonne résolution", text: "Courir le 1er janvier", key: "newYear", target: 1, unit: "sortie" },
 ];
 
+/** Nombre de succès par groupe, connu sans lire les séances. */
+export const BADGE_COUNTS = BADGE_GROUPS.map((g) => BADGES.filter((b) => b.group === g).length);
+
 export type Badge = {
   group: Group;
   code: string;

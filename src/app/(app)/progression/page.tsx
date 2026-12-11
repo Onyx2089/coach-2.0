@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type CSSProperties } from "react";
 import Link from "next/link";
+import { Block, Loading, times, Txt } from "@/components/skeleton";
 import { TrendChart } from "@/components/trend-chart";
 import { addDays, dayAsDate } from "@/lib/dates";
 import { formatClock, formatDuration, formatKm, formatPace } from "@/lib/format";
@@ -24,7 +25,7 @@ export default function ProgressPage() {
   return (
     <main className="flex flex-col gap-6">
       <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">LEVEL_UP</h1>
-      <Suspense fallback={<div className="h-[1100px] animate-pulse border border-line bg-panel/60" aria-busy="true" />}>
+      <Suspense fallback={<ProgressSkeleton />}>
         <Progress />
       </Suspense>
     </main>
@@ -314,5 +315,123 @@ function Vo2max({ points }: { points: TrendPoint[] }) {
         </>
       )}
     </section>
+  );
+}
+
+function ProgressSkeleton() {
+  const panel = "panel flex min-w-0 flex-col p-[18px] sm:p-[22px]";
+  return (
+    <Loading label="Chargement de la progression">
+      <section className={`${panel} gap-4`}>
+        <div>
+          <h2 className={`${TITLE} text-cyan`}>EN ROUTE // VERS LA COURSE</h2>
+          <p className="mt-1.5">
+            <Txt n={38} />
+          </p>
+        </div>
+        <div>
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="font-display text-[34px] leading-none font-extrabold">
+              <Txt n={4} />
+            </span>
+            <span className="text-ink-soft">de la distance déjà courue en une fois</span>
+          </p>
+          <Block className="mt-3 h-2.5" />
+          <p className="mt-2 leading-snug">
+            <Txt n={70} />
+          </p>
+        </div>
+        <div className="border-t border-line pt-4">
+          <h3 className="font-bold">La plus longue séance de chaque semaine</h3>
+          <p className="text-[15px] text-ink-soft">Longueur des barres : les kilomètres, estimés à ta vitesse habituelle.</p>
+          <p className="mt-1.5 text-sm">
+            <Txt n={34} />
+          </p>
+          <div className="mt-3 flex flex-col gap-1.5">
+            {times(14, (i) => (
+              <div key={i} className="grid grid-cols-[60px_1fr_100px] items-center gap-2 text-sm sm:grid-cols-[84px_1fr_120px]">
+                <Txt n={7} />
+                <div style={{ width: `${30 + i * 4}%` }}>
+                  <Block className="h-5" />
+                </div>
+                <span className="text-right">
+                  <Txt n={9} />
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 leading-snug">
+            <Txt n={210} />
+          </p>
+        </div>
+      </section>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        <section className={`${panel} gap-4`} style={glow("var(--color-pink)")}>
+          <div>
+            <h2 className={`${TITLE} text-pink`}>TEMPS // ESTIMÉS</h2>
+            <p className="mt-1.5 leading-snug text-ink-soft">
+              Ce que tu pourrais faire aujourd’hui, d’après tes efforts soutenus des {ZONES_DAYS} derniers jours.
+            </p>
+          </div>
+          <div className="flex flex-col">
+            {["5 km", "10 km", "Semi"].map((label) => (
+              <p key={label} className="flex justify-between gap-x-3 border-t border-line py-2.5 text-lg font-bold first:border-t-0">
+                {label}
+                <Txt n={17} />
+              </p>
+            ))}
+          </div>
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <h3 className="font-bold">Ton 10 km estimé, effort après effort</h3>
+            <Block className="h-[190px]" />
+            <p className="leading-snug">
+              <Txt n={130} />
+            </p>
+            <p className="text-[15px] leading-snug">
+              <Txt n={160} />
+            </p>
+          </div>
+        </section>
+        <div className="flex min-w-0 flex-col gap-5">
+          <section className={`${panel} gap-3`} style={glow("var(--color-green)")}>
+            <h2 className={`${TITLE} text-green`}>CE MOIS // CONTRE LE PRÉCÉDENT</h2>
+            <p className="text-right text-sm">
+              <Txt n={40} />
+            </p>
+            <div>
+              {["Distance", "Séances", "Temps couru", "Allure"].map((label, i) => (
+                <div key={label} className="flex justify-between gap-3 border-t border-line py-2.5 font-semibold">
+                  {label}
+                  <span className="text-right">
+                    <Txt n={20} />
+                    {i < 3 && (
+                      <span className="block text-sm">
+                        <Txt n={7} />
+                      </span>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="text-[15px] leading-snug">
+              <Txt n={200} />
+            </p>
+          </section>
+          <section className={`${panel} gap-3`} style={glow("var(--color-violet-light)")}>
+            <h2 className={`${TITLE} text-violet-light`}>VO2MAX // TON MOTEUR</h2>
+            <p className="text-[34px] leading-none">
+              <Txt n={7} />
+            </p>
+            <Block className="h-[190px]" />
+            <p className="leading-snug">
+              <Txt n={120} />
+            </p>
+            <p className="text-[15px] leading-snug">
+              <Txt n={230} />
+            </p>
+          </section>
+        </div>
+      </div>
+    </Loading>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type CSSProperties } from "react";
 import Link from "next/link";
+import { Block, Loading, times, Txt } from "@/components/skeleton";
 import { formatDuration, formatKm } from "@/lib/format";
 import { sessionDay } from "@/lib/training/labels";
 import { formatRange, getZones, ZONES_DAYS, type ZonesData } from "@/lib/zones";
@@ -22,7 +23,7 @@ export default function ZonesPage() {
   return (
     <main className="flex flex-col gap-6">
       <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">ZONES</h1>
-      <Suspense fallback={<div className="h-[900px] animate-pulse border border-line bg-panel/60" aria-busy="true" />}>
+      <Suspense fallback={<ZonesSkeleton />}>
         <Zones />
       </Suspense>
     </main>
@@ -221,5 +222,106 @@ function EasyRuns({ z }: { z: ZonesData }) {
       </ul>
       <p className="text-sm text-ink-soft">À droite : la part passée en zone 1 ou 2.</p>
     </section>
+  );
+}
+
+function ZonesSkeleton() {
+  const targets = [
+    { color: "var(--color-cyan)", title: "Footing et sortie longue", feel: 135 },
+    { color: "var(--color-pink)", title: "Fractionné, allure soutenue", feel: 120 },
+    { color: "var(--color-yellow)", title: null, feel: 115 },
+  ];
+  return (
+    <Loading label="Chargement des zones">
+      <section className="flex flex-col gap-3">
+        <h2 className="font-display text-base tracking-[3px] text-cyan">ALLURES // À VISER</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {targets.map((t) => (
+            <div key={t.color} className="panel flex flex-col gap-1.5 p-[18px]" style={glow(t.color)}>
+              <h3 className="font-bold text-ink-soft">{t.title ?? <Txt n={18} />}</h3>
+              <p className="text-[26px] leading-tight font-bold">
+                <Txt n={15} />
+              </p>
+              <p className="font-semibold">
+                <Txt n={30} />
+              </p>
+              <p className="mt-1 leading-snug">
+                <Txt n={t.feel} />
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <div className="flex flex-wrap items-start gap-5">
+        <section className="panel-plain flex min-w-0 flex-[1_1_440px] flex-col gap-4 p-[22px]">
+          <div>
+            <h2 className="font-display text-base tracking-[3px] text-cyan">ZONES // CARDIAQUES</h2>
+            <p className="mt-1.5">
+              <Txt n={205} />
+            </p>
+          </div>
+          <ul className="flex flex-col">
+            {ZONES.map((zone, i) => (
+              <li key={zone.name} className="flex flex-col gap-1 border-t border-line py-3 first:border-t-0 first:pt-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[17px] font-bold">
+                  <span>
+                    <span aria-hidden="true" className="mr-2 inline-block size-3" style={{ background: zone.color }} />
+                    Zone {i + 1} · {zone.name}
+                  </span>
+                  <Txt n={13} />
+                </div>
+                <p className="text-[15px] text-ink-soft">{zone.use}</p>
+                <div className="flex items-center gap-2.5">
+                  <Block className="h-2 flex-1" />
+                  <span className="w-[118px] text-right text-sm">
+                    <Txt n={13} />
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-ink-soft">Répartition sur toutes tes séances des {ZONES_DAYS} derniers jours.</p>
+        </section>
+        <section className="panel-plain flex min-w-0 flex-[1_1_440px] flex-col gap-4 p-[22px]">
+          <div>
+            <h2 className="font-display text-base tracking-[3px] text-cyan">FOOTINGS // ASSEZ LENTS ?</h2>
+            <p className="mt-2 text-[34px] leading-none font-bold">
+              <Txt n={4} />
+            </p>
+            <p className="mt-1">
+              <Txt n={95} />
+            </p>
+            <p className="mt-2 border-l-[3px] border-yellow bg-yellow/[0.07] px-3 py-2">
+              <Txt n={118} />
+            </p>
+          </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {PARTS.map((p) => (
+              <li key={p.key} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="inline-block size-3" style={{ background: p.color }} />
+                {p.label}
+              </li>
+            ))}
+          </ul>
+          <ul className="flex flex-col">
+            {times(8, (i) => (
+              <li key={i} className="flex min-h-11 items-center gap-3 border-t border-line py-2 text-[15px]">
+                <span className="w-[84px] shrink-0">
+                  <Txt n={10} />
+                </span>
+                <span className="w-[54px] shrink-0 text-right">
+                  <Txt n={5} />
+                </span>
+                <Block className="h-3 min-w-0 flex-1" />
+                <span className="w-[46px] shrink-0 text-right">
+                  <Txt n={4} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-ink-soft">À droite : la part passée en zone 1 ou 2.</p>
+        </section>
+      </div>
+    </Loading>
   );
 }

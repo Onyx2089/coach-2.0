@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { OwnerOnly } from "@/components/owner-only";
+import { Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { notFound } from "next/navigation";
 import { addDays, dayAsDate, isoWeek } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
@@ -293,21 +294,108 @@ function Runs({ runs }: { runs: ReportRun[] }) {
 }
 
 function ReportsSkeleton() {
-  const block = "animate-pulse border border-line bg-panel/60";
   return (
-    <main className="flex flex-col gap-6" aria-busy="true" aria-label="Chargement des rapports">
-      <div>
-        <div className="h-4 w-72 animate-pulse bg-line/60" />
-        <h1 className="glitch mt-1 font-display text-[44px] tracking-[2px] text-white">REPORTS</h1>
-      </div>
-      <div className="flex flex-wrap gap-6">
-        <div className="flex flex-[1_1_220px] flex-col gap-2.5 sm:max-w-[280px]">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={`${block} h-[68px]`} />
-          ))}
+    <main>
+      <Loading label="Chargement des rapports">
+        <div>
+          <p className="text-sm font-semibold tracking-[3px] text-cyan uppercase">
+            Comptes rendus hebdo · générés par Claude chaque lundi
+          </p>
+          <h1 className="glitch mt-1 font-display text-[44px] tracking-[2px] text-white">REPORTS</h1>
         </div>
-        <div className={`${block} h-[640px] flex-[999_1_480px]`} />
-      </div>
+        <div className="flex flex-wrap items-start gap-6">
+          <div className="flex flex-[1_1_220px] flex-col gap-2.5 sm:max-w-[280px]">
+            <h2 className="text-sm font-bold tracking-[3px] text-cyan">ARCHIVES //</h2>
+            {times(2, (i) => (
+              <div key={i} className="flex flex-col gap-0.5 border border-line bg-panel/80 px-3.5 py-3">
+                <p className="text-[17px] font-bold tracking-[1px]">
+                  <Txt n={11} />
+                </p>
+                <p className="text-sm">
+                  <Txt n={20} />
+                </p>
+              </div>
+            ))}
+          </div>
+          <article className="flex min-w-0 flex-[999_1_480px] flex-col gap-[22px] border border-pink bg-panel/90 p-5 sm:p-[30px]">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold tracking-[3px]">
+                  <Txt n={26} />
+                </p>
+                <p className="mt-1.5 font-display text-[25px] leading-[1.15] tracking-[2px] sm:text-[30px]">
+                  <Txt n={11} />
+                </p>
+                <p className="mt-1 text-sm">
+                  <Txt n={27} />
+                </p>
+              </div>
+              <div className="flex flex-col gap-1 sm:items-end">
+                <div className="flex flex-wrap gap-2">
+                  <Ghost className="px-4">RÉGÉNÉRER</Ghost>
+                  <Ghost className="px-4">ENVOYER PAR MAIL</Ghost>
+                </div>
+                <p className="text-xs">
+                  <Txt n={38} />
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]">
+              {["Distance", "Séances", "Facile / intense", "Score"].map((label) => (
+                <div key={label} className="border border-line p-3">
+                  <p className="text-[13px] tracking-[2px] text-ink-soft uppercase">{label}</p>
+                  <p className="font-display text-[22px] font-extrabold">
+                    <Txt n={6} />
+                  </p>
+                </div>
+              ))}
+            </div>
+            <section>
+              <h3 className="mb-2 font-display text-[15px] tracking-[3px] text-cyan">EN BREF</h3>
+              <div className="flex flex-col gap-3 text-lg leading-normal">
+                {times(3, (i) => (
+                  <p key={i}>
+                    <Txt n={300} />
+                  </p>
+                ))}
+              </div>
+            </section>
+            <div className="flex flex-wrap gap-4">
+              {["border-cyan bg-cyan/[0.07]", "border-pink bg-pink/[0.07]"].map((color) => (
+                <div key={color} className={`flex-[1_1_260px] border-l-[3px] px-[18px] py-3.5 ${color}`}>
+                  <p className="mb-1.5 text-[15px] font-bold">
+                    <Txt n={15} />
+                  </p>
+                  <p>
+                    <Txt n={130} />
+                  </p>
+                </div>
+              ))}
+            </div>
+            <section>
+              <h3 className="mb-3 font-display text-[15px] tracking-[3px] text-cyan">SÉANCE PAR SÉANCE</h3>
+              <div className="flex flex-col gap-3">
+                {times(2, (i) => (
+                  <div key={i} className="flex flex-col gap-2 border border-l-[3px] border-line px-[18px] py-3.5">
+                    <p className="text-lg leading-tight font-bold">
+                      <Txt n={30} />
+                    </p>
+                    <p>
+                      <Txt n={44} />
+                    </p>
+                    <p className="text-lg leading-normal">
+                      <Txt n={380} />
+                    </p>
+                    <p className="inline-flex min-h-11 items-center">
+                      <Txt n={15} />
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </article>
+        </div>
+      </Loading>
     </main>
   );
 }

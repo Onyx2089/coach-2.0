@@ -24,7 +24,7 @@ Application web perso, un seul utilisateur : elle récupère les courses d'une m
 - **Nouvelle table** : activer la RLS (`.enableRLS()`).
 - **Migrations** : `npm run db:generate` puis `npm run db:migrate`. `drizzle-kit migrate` peut échouer sans message : vérifier les tables après coup.
 - **Nouveau domaine appelé par le navigateur** : l'ajouter à la CSP dans `next.config.ts` (aujourd'hui : `tiles.openfreemap.org`).
-- **Nouvel écran** : l'ajouter à une catégorie de `GROUPS` (`src/components/main-nav.tsx`) et le vérifier à 360 px de large. Les courbes se dessinent à la largeur réelle (`useWidth`).
+- **Nouvel écran** : l'ajouter à une catégorie de `GROUPS` (`src/components/main-nav.tsx`) et le vérifier à 360 px de large. Lui donner un squelette de chargement (`fallback` de son `<Suspense>`) avec les briques de `src/components/skeleton.tsx` : mêmes panneaux et mêmes titres que la vraie page, des barres à la place des données. Modifier une page = modifier son squelette. Les courbes se dessinent à la largeur réelle (`useWidth`).
 - **Dates** : les jours et les semaines (lundi → dimanche) sont à l'heure de Paris (`src/lib/dates.ts`).
 
 ## 3. Rédiger un rapport hebdo

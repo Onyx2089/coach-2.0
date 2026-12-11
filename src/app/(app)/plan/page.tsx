@@ -3,6 +3,7 @@ import { Fragment, Suspense, type CSSProperties } from "react";
 import Link from "next/link";
 import { Adjustment } from "@/components/adjustment";
 import { OwnerOnly } from "@/components/owner-only";
+import { Block, Loading, times, Txt } from "@/components/skeleton";
 import { addDays, dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { getPlanPage, type PlanGoal, type PlanPage as PlanData, type PlanSession, type PlanView, type PlanWeek } from "@/lib/plan";
@@ -504,7 +505,7 @@ function SessionDetail({ session: s, isNext, today }: { session: PlanSession; is
       </div>
       {s.description && <p className="leading-snug">{s.description}</p>}
       {s.state === "prevu" && s.type !== "course" && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<TargetSkeleton />}>
           <SessionTarget session={s} />
         </Suspense>
       )}
@@ -580,15 +581,132 @@ function Progress({ plan }: { plan: PlanView }) {
   );
 }
 
-function PlanSkeleton() {
-  const block = "animate-pulse border border-line bg-panel/60";
+function TargetSkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Chargement du plan">
-      <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">PLAN</h1>
-      <div className="flex flex-wrap gap-5">
-        <div className={`${block} h-[640px] flex-[999_1_640px]`} />
-        <div className={`${block} h-[300px] flex-[1_1_280px]`} />
-      </div>
+    <div className="border-t border-line pt-3" aria-busy="true">
+      <p>
+        <span className="text-ink-soft">À viser : </span>
+        <Txt n={36} />
+      </p>
+      <p className="mt-1 flex min-h-11 items-center">
+        <Txt n={20} />
+      </p>
     </div>
+  );
+}
+
+function PlanSkeleton() {
+  return (
+    <Loading label="Chargement du plan">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold tracking-[3px] uppercase">
+            <Txt n={36} />
+          </p>
+          <h1 className="glitch mt-1 font-display text-[40px] tracking-[2px] text-white">PLAN</h1>
+          <p className="mt-2 text-lg">
+            <Txt n={40} />
+            <span className="block">
+              <Txt n={46} />
+            </span>
+          </p>
+        </div>
+        <Legend />
+      </div>
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="min-w-0 flex-[999_1_640px]">
+          <div className="border border-line bg-panel/80 p-6 max-md:hidden">
+            <div className="flex gap-1.5 text-[13px] tracking-[2px] text-ink-soft uppercase">
+              <span className="w-[112px]">Semaine</span>
+              {DAYS.map((d) => (
+                <span key={d} className="flex-1">
+                  {d}
+                </span>
+              ))}
+              <span className="w-[88px] text-right">Temps</span>
+            </div>
+            {times(16, (w) => (
+              <Fragment key={w}>
+                {/* Titre de mois, toutes les quatre semaines environ. */}
+                {w % 4 === 0 && (
+                  <p className="mt-1.5 border-b border-line pt-3 pb-1 font-display text-sm tracking-[3px]">
+                    <Txt n={13} />
+                  </p>
+                )}
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <span className="w-[112px] text-[15px] leading-tight">
+                    <Txt n={12} />
+                    <span className="block text-[13px]">
+                      <Txt n={8} />
+                    </span>
+                  </span>
+                  {DAYS.map((d, i) => (
+                    <span key={d} className="h-[72px] flex-1 border border-grid">
+                      {DEFAULT_DAYS.includes(i + 1) && <Block className="h-full" />}
+                    </span>
+                  ))}
+                  <span className="w-[88px] text-right font-display text-[13px]">
+                    <Txt n={6} />
+                  </span>
+                </div>
+              </Fragment>
+            ))}
+          </div>
+          <div className="flex flex-col gap-2 md:hidden">
+            <p className="font-display text-sm tracking-[3px]">
+              <Txt n={13} />
+            </p>
+            {times(16, (w) => (
+              <div key={w} className="border border-line bg-panel/80 px-3.5">
+                <div className="flex min-h-12 items-center justify-between gap-3">
+                  <Txt n={22} />
+                  <Txt n={8} />
+                </div>
+                {w < 2 && (
+                  <div className="flex flex-col gap-2 pb-3.5">
+                    {DEFAULT_DAYS.map((d) => (
+                      <Block key={d} className="h-[65px]" />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-4 max-lg:order-first">
+          <section className="panel flex flex-col gap-3 p-[18px]" style={glow("var(--color-cyan-light)")}>
+            <div>
+              <h2 className="text-[13px] font-semibold tracking-[2px] text-ink-soft">PROCHAINE SÉANCE</h2>
+              <p className="mt-1 text-xl font-bold">
+                <Txt n={34} />
+              </p>
+              <p className="text-lg font-bold">
+                <Txt n={14} />
+              </p>
+              <p className="leading-snug">
+                <Txt n={110} />
+              </p>
+            </div>
+            <p className="leading-snug">
+              <Txt n={42} />
+            </p>
+            <TargetSkeleton />
+          </section>
+          <section className="panel-plain p-[18px]">
+            <h2 className="text-[13px] tracking-[2px] text-ink-soft">PROGRESSION</h2>
+            <p className="mt-1 font-display text-[32px] font-extrabold">
+              <Txt n={5} />
+            </p>
+            <Block className="mt-2 h-2.5" />
+            <p className="mt-2.5 text-[15px]">
+              <Txt n={24} />
+            </p>
+          </section>
+        </div>
+      </div>
+      <div className="panel-plain flex h-[70px] items-center px-[22px]">
+        <Txt n={44} />
+      </div>
+    </Loading>
   );
 }

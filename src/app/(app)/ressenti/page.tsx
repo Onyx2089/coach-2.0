@@ -3,9 +3,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { FeelingSummary } from "@/components/feeling-summary";
 import { OwnerOnly } from "@/components/owner-only";
+import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { formatDuration, formatKm } from "@/lib/format";
 import { getFeelingPage, type FeelingRun } from "@/lib/feeling";
-import { adviceFor } from "@/lib/training/feeling";
+import { adviceFor, EFFORTS, PAINS } from "@/lib/training/feeling";
 import { SESSION_LABELS, sessionDay } from "@/lib/training/labels";
 import { FeelingForm } from "./feeling-form";
 
@@ -21,7 +22,7 @@ export default function FeelingPage({ searchParams }: PageProps<"/ressenti">) {
   return (
     <main className="flex flex-col gap-6">
       <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">RESSENTI</h1>
-      <Suspense fallback={<div className="h-[600px] animate-pulse border border-line bg-panel/60" aria-busy="true" />}>
+      <Suspense fallback={<FeelingSkeleton />}>
         <FeelingScreen searchParams={searchParams} />
       </Suspense>
     </main>
@@ -107,5 +108,72 @@ function Selected({ run }: { run: FeelingRun }) {
         <FeelingForm key={run.id} runId={run.id} feeling={run.feeling} />
       </OwnerOnly>
     </>
+  );
+}
+
+function FeelingSkeleton() {
+  const groups = [
+    { hints: EFFORTS, columns: "sm:grid-cols-2 lg:grid-cols-5" },
+    { hints: PAINS, columns: "sm:grid-cols-3" },
+  ];
+  return (
+    <Loading label="Chargement du ressenti">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <p className="text-xl font-bold">
+          <Txt n={28} />
+        </p>
+        <p>
+          <Txt n={16} />
+        </p>
+        <p className="inline-flex min-h-11 items-center">
+          <Txt n={15} />
+        </p>
+      </div>
+      {/* Formulaire : effort, douleur, commentaire, bouton. */}
+      <div className="panel flex flex-col gap-5 p-6">
+        {groups.map(({ hints, columns }) => (
+          <div key={columns}>
+            <p className="mb-2 text-sm font-bold tracking-[2px]">
+              <Txt n={7} />
+            </p>
+            <div className={`grid grid-cols-1 gap-2 ${columns}`}>
+              {hints.map((h) => (
+                <div key={h.value} className="border border-line px-3.5 py-2.5">
+                  <p className="text-[17px] font-bold">
+                    <Txt n={h.label.length} />
+                  </p>
+                  <p className="text-[15px]">
+                    <Txt n={h.hint.length} />
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-bold tracking-[2px]">
+            <Txt n={22} />
+          </p>
+          <Block className="h-[94px]" />
+        </div>
+        <Ghost className="self-start px-6">ENREGISTRER</Ghost>
+      </div>
+      <section className="panel-plain p-[22px]">
+        <h2 className="mb-2 font-display text-base tracking-[3px] text-cyan">DERNIÈRES // SÉANCES</h2>
+        <ul>
+          {times(15, (i) => (
+            <li key={i} className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-2 py-2.5 first:border-t-0">
+              <span className="w-[92px] shrink-0">
+                <Txt n={10} />
+              </span>
+              <span className="w-[170px] shrink-0">
+                <Txt n={18} />
+              </span>
+              <Txt n={8} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </Loading>
   );
 }

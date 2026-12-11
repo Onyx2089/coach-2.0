@@ -7,6 +7,7 @@ import { NeonMap } from "@/components/neon-map";
 import { RunCharts } from "@/components/run-charts";
 import { OwnerOnly } from "@/components/owner-only";
 import { HrZones, RunTypeForm } from "@/components/run-details";
+import { Block, Loading, times, Txt } from "@/components/skeleton";
 import { getFeeling } from "@/lib/feeling";
 import { formatDuration, formatKm, formatPace } from "@/lib/format";
 import { RUN_TYPES } from "@/lib/history";
@@ -27,7 +28,7 @@ const badgeFmt = new Intl.DateTimeFormat("fr-FR", {
 export default function SessionPage({ params }: PageProps<"/seance/[id]">) {
   return (
     <main className="flex flex-col gap-6">
-      <Suspense fallback={<div className="h-[900px] animate-pulse border border-line bg-panel/60" aria-busy="true" />}>
+      <Suspense fallback={<SessionSkeleton />}>
         <Session params={params} />
       </Suspense>
     </main>
@@ -251,5 +252,110 @@ function Splits({ splits }: { splits: RunPage["splits"] }) {
         mètres, estimé à partir de l’altitude (le total en haut est celui de Garmin).
       </p>
     </section>
+  );
+}
+
+function SessionSkeleton() {
+  const title = "font-display text-[15px] tracking-[3px]";
+  return (
+    <Loading label="Chargement de la séance">
+      <div>
+        <p className="inline-flex min-h-11 items-center text-sm font-bold tracking-[2px]">
+          <Txt n={22} />
+        </p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-3">
+          <p className="font-display text-[36px] tracking-[2px]">
+            <Txt n={9} />
+          </p>
+          <p className="border border-line px-2.5 py-0.5 text-sm font-bold tracking-[1px]">
+            <Txt n={18} />
+          </p>
+          <p className="text-[15px]">
+            <Txt n={30} />
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+        {["Distance", "Durée", "Allure", "FC moy. / max", "Dénivelé", "Cadence"].map((label) => (
+          <div key={label} className="border border-line bg-panel/80 p-3.5">
+            <p className="text-[13px] tracking-[2px] text-ink-soft uppercase">{label}</p>
+            <p className="mt-1 font-display text-[22px] font-extrabold">
+              <Txt n={6} />
+            </p>
+          </div>
+        ))}
+      </div>
+      <section className="panel-plain flex flex-wrap items-center gap-x-5 gap-y-2 px-[18px] py-3">
+        <h2 className={`${title} text-cyan`}>RESSENTI</h2>
+        <p className="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
+          <Txt n={15} />
+        </p>
+        <p className="inline-flex min-h-11 items-center max-sm:ml-auto">
+          <Txt n={18} />
+        </p>
+      </section>
+      <div className="flex flex-wrap gap-5">
+        <section className="min-w-0 flex-[1_1_420px] border border-cyan bg-[#070618] p-[18px]">
+          <h2 className={`mb-2.5 ${title} text-cyan`}>TRACÉ GPS</h2>
+          <Block className="h-[340px]" />
+        </section>
+        <section className="panel min-w-0 flex-[1_1_420px] p-[18px]" style={{ ["--glow" as string]: "var(--color-pink)" }}>
+          <h2 className={`mb-2.5 ${title} text-pink`}>ALLURE &amp; FC</h2>
+          <div className="flex flex-col gap-3">
+            {["Allure (min/km)", "FC (bpm)"].map((label) => (
+              <div key={label}>
+                <p className="mb-1 text-sm">{label}</p>
+                <Block className="h-[120px]" />
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+      <div className="flex flex-wrap gap-5">
+        <section className="panel-plain min-w-0 flex-[1_1_300px] p-[18px]">
+          <h2 className={`mb-3 ${title} text-cyan`}>ZONES // FC</h2>
+          <Block className="h-3" />
+          <p className="mt-1.5 text-[13px]">
+            <Txt n={42} />
+          </p>
+        </section>
+        <section className="panel-plain flex min-w-0 flex-[1_1_300px] flex-col gap-1.5 p-[18px]">
+          <p className="text-sm font-bold tracking-[2px]">
+            <Txt n={14} />
+          </p>
+          <Block className="h-11" />
+          <p className="text-xs">
+            <Txt n={105} />
+          </p>
+        </section>
+      </div>
+      <div className="flex flex-wrap items-start gap-5">
+        <section className="min-w-0 flex-[2_1_460px] border border-line bg-panel/80 p-[18px]">
+          <h2 className={`mb-2.5 ${title} text-cyan`}>SPLITS // KM PAR KM</h2>
+          <div className="flex flex-col gap-1 pt-[26px] text-[15px]">
+            {times(4, (i) => (
+              <div key={i} className="flex items-center gap-2">
+                <span className="w-14">
+                  <Txt n={3} />
+                </span>
+                <Block className="h-2 flex-1" />
+                <span className="w-[168px] text-right">
+                  <Txt n={16} />
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs">
+            <Txt n={170} />
+          </p>
+        </section>
+        <section className="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5 border-l-[3px] border-pink bg-pink/[0.07] p-[18px]">
+          <h2 className={`${title} text-pink`}>CLAUDE // ANALYSE</h2>
+          <p className="leading-normal">
+            <Txt n={200} />
+          </p>
+        </section>
+      </div>
+    </Loading>
   );
 }

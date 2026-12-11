@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { addDays, dayAsDate, isoWeek } from "@/lib/dates";
 import { formatClock, formatKm } from "@/lib/format";
 import { getRecordsPage } from "@/lib/records";
-import { BADGE_GROUPS, type Badge, type Mark, type Records } from "@/lib/training/records";
+import { BADGE_COUNTS, BADGE_GROUPS, type Badge, type Mark, type Records } from "@/lib/training/records";
 
 export const metadata: Metadata = { title: "Records" };
 
@@ -25,7 +26,7 @@ const longDay = (ymd: string) => dayFmt.format(dayAsDate(ymd)).replace(/^1 /, "1
 export default function RecordsPage({ searchParams }: PageProps<"/records">) {
   return (
     <main className="flex flex-col gap-6">
-      <Suspense fallback={<div className="h-[900px] animate-pulse border border-line bg-panel/60" aria-busy="true" />}>
+      <Suspense fallback={<RecordsSkeleton />}>
         <RecordsScreen searchParams={searchParams} />
       </Suspense>
     </main>
@@ -189,5 +190,78 @@ function BadgeCard({ badge: b }: { badge: Badge }) {
         )}
       </div>
     </li>
+  );
+}
+
+function RecordsSkeleton() {
+  const cards = ["1 km", "5 km", "10 km", "Semi", "Marathon", "Plus longue sortie", "Meilleure semaine", "Plus longue série"];
+  return (
+    <Loading label="Chargement des records">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="glitch font-display text-[29px] tracking-[1px] text-white sm:text-[40px] sm:tracking-[2px]">HALL_OF_FAME</h1>
+        <p>
+          <Txt n={44} />
+        </p>
+      </div>
+      <section>
+        <h2 className="mb-3 font-display text-[15px] tracking-[3px] text-cyan">RECORDS PERSONNELS</h2>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))] sm:gap-3.5">
+          {cards.map((label) => (
+            <div key={label} className="flex min-w-0 flex-col items-start border border-line bg-panel/80 p-3 sm:p-4">
+              <p className="text-[13px] tracking-[1px] text-ink-soft uppercase sm:tracking-[2px]">{label}</p>
+              <p className="mt-1.5 font-display text-[19px] font-extrabold sm:text-[24px]">
+                <Txt n={6} />
+              </p>
+              <p className="mt-1 text-[15px]">
+                <Txt n={30} />
+              </p>
+              <p className="mt-auto flex min-h-11 items-center">
+                <Txt n={14} />
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-[15px] tracking-[3px] text-pink">
+            SUCCÈS <Txt n={7} />
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {TABS.map((t) => (
+              <Ghost key={t.key} className="px-3.5 uppercase">
+                {t.label}
+              </Ghost>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-col gap-6">
+          {BADGE_GROUPS.map((group, g) => (
+            <div key={group}>
+              <h3 className="mb-2.5 text-sm font-bold tracking-[2px] text-ink-soft uppercase">{group}</h3>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3.5">
+                {times(BADGE_COUNTS[g], (i) => (
+                  <div key={i} className="flex items-center gap-3.5 border border-line bg-panel/80 p-3.5">
+                    <Block className="h-[62px] w-14 shrink-0 [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]" />
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <p className="text-[17px] font-bold">
+                        <Txt n={14} />
+                      </p>
+                      <p className="text-[15px]">
+                        <Txt n={24} />
+                      </p>
+                      <Block className="mt-2 h-1.5" />
+                      <p className="mt-1 text-sm leading-normal">
+                        <Txt n={22} />
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </Loading>
   );
 }

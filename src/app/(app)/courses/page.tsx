@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { OwnerOnly } from "@/components/owner-only";
+import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { dayAsDate } from "@/lib/dates";
 import { formatDuration, formatPace } from "@/lib/format";
 import { getRaces, type Race } from "@/lib/races";
@@ -18,7 +19,7 @@ export default function RacesPage({ searchParams }: PageProps<"/courses">) {
   return (
     <main className="flex flex-col gap-6">
       <h1 className="glitch font-display text-[40px] tracking-[2px] text-white">COURSES</h1>
-      <Suspense fallback={<div className="h-[640px] animate-pulse border border-line bg-panel/60" aria-busy="true" />}>
+      <Suspense fallback={<RacesSkeleton />}>
         <Races searchParams={searchParams} />
       </Suspense>
     </main>
@@ -122,5 +123,54 @@ function RaceCard({ race: r, today }: { race: Race; today: string }) {
         </div>
       </OwnerOnly>
     </li>
+  );
+}
+
+function RacesSkeleton() {
+  return (
+    <Loading label="Chargement des courses" className="flex flex-wrap items-start gap-5">
+      <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-3">
+        <h2 className="font-display text-base tracking-[3px] text-cyan">À VENIR</h2>
+        {times(2, (i) => (
+          <div
+            key={i}
+            className="panel flex flex-col gap-2 p-[18px]"
+            style={{ ["--glow" as string]: i ? "var(--color-violet)" : "var(--color-yellow)" }}
+          >
+            <p className="text-xl font-bold">
+              <Txt n={18} />
+            </p>
+            <p>
+              <Txt n={40} />
+            </p>
+            <p>
+              <Txt n={18} />
+            </p>
+            <div className="flex gap-2 border-t border-line pt-3">
+              <Ghost className="px-4">MODIFIER</Ghost>
+              <Ghost className="px-4">SUPPRIMER</Ghost>
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* Formulaire : deux champs, date et distance, importance, but, bouton. */}
+      <div className="panel flex min-w-0 flex-[1_1_420px] flex-col gap-5 p-6">
+        <h2 className="font-display text-base tracking-[3px]">
+          <Txt n={22} />
+        </h2>
+        <Block className="h-[70px]" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Block className="h-[70px]" />
+          <Block className="h-[70px]" />
+        </div>
+        {times(2, (i) => (
+          <div key={i} className="grid grid-cols-1 gap-2 pt-7 sm:grid-cols-2">
+            <Block className="h-[70px]" />
+            <Block className="h-[70px]" />
+          </div>
+        ))}
+        <Ghost className="self-start px-6">VOIR L’EFFET SUR LE PLAN</Ghost>
+      </div>
+    </Loading>
   );
 }

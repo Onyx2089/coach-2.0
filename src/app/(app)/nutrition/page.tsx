@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type CSSProperties } from "react";
 import Link from "next/link";
+import { Ghost, Loading, Txt } from "@/components/skeleton";
 import { dayAsDate } from "@/lib/dates";
 import { formatDuration, formatKm } from "@/lib/format";
 import { getNutritionPage, type FuelRace, type LastRun } from "@/lib/nutrition";
@@ -25,7 +26,7 @@ export default function NutritionPage({ searchParams }: PageProps<"/nutrition">)
   return (
     <main className="flex flex-col gap-6">
       <h1 className="glitch font-display text-[34px] tracking-[2px] text-white sm:text-[40px]">NUTRITION</h1>
-      <Suspense fallback={<div className="h-[900px] animate-pulse border border-line bg-panel/60" aria-busy="true" />}>
+      <Suspense fallback={<NutritionSkeleton />}>
         <Nutrition searchParams={searchParams} />
       </Suspense>
     </main>
@@ -200,5 +201,94 @@ function RacePrep({ races, race, today }: { races: FuelRace[]; race: FuelRace | 
         </>
       )}
     </section>
+  );
+}
+
+function StepsSkeleton({ tips, color }: { tips: number[][]; color: string }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+      {tips.map((list, i) => (
+        <div key={i} className="border border-line border-t-[3px] p-4" style={{ borderTopColor: color }}>
+          <p className="mb-2 text-[17px] font-bold tracking-[1px]">
+            <Txt n={10} />
+          </p>
+          <div className="flex flex-col gap-2 leading-snug">
+            {list.map((n, k) => (
+              <p key={k}>
+                <Txt n={n} />
+              </p>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function NutritionSkeleton() {
+  const section = "panel flex flex-col gap-4 p-[18px] sm:p-[22px]";
+  const title = "font-display text-base tracking-[3px]";
+  const figure = "font-display text-[20px] font-extrabold sm:text-[26px]";
+  return (
+    <Loading label="Chargement des conseils">
+      <section className={section} style={glow("var(--color-cyan)")}>
+        <h2 className={`${title} text-cyan`}>PROCHAINE // SÉANCE</h2>
+        <p className="text-xl font-bold">
+          <Txt n={15} />
+          <span className="block text-base">
+            <Txt n={44} />
+          </span>
+        </p>
+        <StepsSkeleton tips={[[70, 62], [65], [60, 55]]} color="var(--color-cyan)" />
+      </section>
+      <section className={section} style={glow("var(--color-green)")}>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 className={`${title} text-green`}>DERNIÈRE // SORTIE</h2>
+          <p className="inline-flex min-h-11 items-center">
+            <Txt n={28} />
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {["Dépense", "Eau perdue"].map((label) => (
+            <div key={label} className="border border-line p-3">
+              <p className="text-[13px] tracking-[2px] text-ink-soft uppercase">{label}</p>
+              <p className={figure}>
+                <Txt n={7} />
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="leading-snug">
+          <Txt n={150} />
+        </p>
+        <div>
+          <h3 className="mb-1.5 font-bold text-green">Idées de repas</h3>
+          <div className="flex flex-wrap gap-2">
+            {[18, 22, 30].map((n) => (
+              <p key={n} className="border border-line px-3 py-1.5">
+                <Txt n={n} />
+              </p>
+            ))}
+          </div>
+        </div>
+        <p className="text-[15px]">
+          <Txt n={130} />
+        </p>
+      </section>
+      <section className={section} style={glow("var(--color-yellow)")}>
+        <h2 className={`${title} text-yellow`}>PRÉPARER // MES COURSES</h2>
+        <div className="flex flex-wrap gap-2">
+          <Ghost className="px-4">Course principale</Ghost>
+          <Ghost className="px-4">Autre course</Ghost>
+        </div>
+        <p className="text-xl font-bold">
+          <Txt n={28} />
+          <span className="block text-base">
+            <Txt n={56} />
+          </span>
+        </p>
+        <StepsSkeleton tips={[[95, 70, 55], [110, 90, 50], [55, 85], [75, 65]]} color="var(--color-yellow)" />
+      </section>
+    </Loading>
   );
 }

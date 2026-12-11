@@ -2,6 +2,7 @@ import { Suspense, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { Adjustment } from "@/components/adjustment";
 import { OwnerOnly } from "@/components/owner-only";
+import { Block, Ghost, Loading, times, Txt } from "@/components/skeleton";
 import { SyncButton } from "@/components/sync-button";
 import { getRunToRate, type FeelingRun } from "@/lib/feeling";
 import { getPlan, type PlanView } from "@/lib/plan";
@@ -406,24 +407,117 @@ function DashboardView({
 }
 
 function DashboardSkeleton() {
-  const block = "animate-pulse border border-line bg-panel/60";
+  const panel = "flex flex-wrap items-center gap-x-6 gap-y-3 px-[22px] py-[18px]";
   return (
-    <main className="flex flex-col gap-6" aria-busy="true" aria-label="Chargement du tableau de bord">
-      <div>
-        <div className="h-4 w-64 animate-pulse bg-line/60" />
-        <h1 className="glitch mt-1 font-display text-[44px] tracking-[2px] text-white">RUN_LOG</h1>
-      </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={`${block} h-[120px]`} />
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-5">
-        <div className={`${block} h-[270px] flex-[2_1_460px]`} />
-        <div className={`${block} h-[270px] flex-[1_1_320px]`} />
-      </div>
-      <div className={`${block} h-[64px]`} />
-      <div className={`${block} h-[240px]`} />
+    <main>
+      <Loading label="Chargement du tableau de bord">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold tracking-[3px] uppercase">
+              <Txt n={24} />
+            </p>
+            <h1 className="glitch mt-1 font-display text-[44px] tracking-[2px] text-white">RUN_LOG</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm tracking-[1px] uppercase">
+              <Txt n={34} />
+            </span>
+            <Ghost className="px-[18px] text-[15px]">SYNCHRONISER</Ghost>
+          </div>
+        </div>
+
+        <section className={`panel-plain ${panel}`}>
+          <div className="min-w-0 flex-[1_1_320px]">
+            <h2 className="font-display text-base tracking-[3px] text-cyan">DERNIÈRE // SÉANCE</h2>
+            <p className="mt-2 text-xl font-bold">
+              <Txt n={44} />
+            </p>
+          </div>
+          <Ghost className="px-5 text-[17px]">VOIR LA SÉANCE ›</Ghost>
+        </section>
+        <section className={`panel ${panel}`}>
+          <div className="min-w-0 flex-[1_1_320px]">
+            <h2 className="font-display text-base tracking-[3px] text-cyan">PROCHAINE // SÉANCE</h2>
+            <p className="mt-2 text-xl font-bold">
+              <Txt n={42} />
+            </p>
+            <p className="mt-1 leading-snug">
+              <Txt n={40} />
+            </p>
+          </div>
+          <Ghost className="px-5 text-[17px]">VOIR LE PLAN ›</Ghost>
+        </section>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-4">
+          {["Distance", "Séances", "Temps", "Allure"].map((label) => (
+            <div key={label} className="min-w-0 border border-line bg-panel/80 p-3.5 sm:p-[18px]">
+              <div className="text-sm tracking-[2px] text-ink-soft uppercase">{label}</div>
+              <div className="mt-1.5 font-display text-[22px] font-extrabold whitespace-nowrap sm:text-[30px]">
+                <Txt n={6} />
+              </div>
+              <div className="mt-1 text-[15px] font-bold">
+                <Txt n={9} />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-5">
+          <section className="panel min-w-0 flex-[2_1_460px] p-[22px]">
+            <h2 className="font-display text-base tracking-[3px] text-cyan">VOLUME // 8 SEMAINES</h2>
+            <div className="mt-[18px] flex h-[180px] items-end gap-3.5">
+              {[70, 45, 90, 60, 100, 75, 110, 50].map((h, i) => (
+                <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                  <div className="w-full" style={{ height: h }}>
+                    <Block className="h-full" />
+                  </div>
+                  <span className="text-[13px]">
+                    <Txt n={3} />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="panel flex min-w-0 flex-[1_1_320px] flex-col gap-3 p-[22px]" style={glow(PINK)}>
+            <h2 className="font-display text-base tracking-[3px] text-pink">CLAUDE.AI // RAPPORT</h2>
+            <p className="leading-[1.45]">
+              <Txt n={116} />
+            </p>
+            <ul className="flex flex-col gap-1">
+              {times(6, (i) => (
+                <li key={i}>
+                  <Txt n={48} />
+                </li>
+              ))}
+            </ul>
+            <Ghost className="mt-auto text-[17px]">LIRE LE RAPPORT ›</Ghost>
+          </section>
+        </div>
+
+        <section className="panel-plain flex flex-wrap items-center gap-5 px-[22px] py-[18px]">
+          <h2 className="font-display text-[15px] tracking-[2px]">
+            <Txt n={22} />
+          </h2>
+          <div>
+            <Txt n={14} />
+          </div>
+          <Block className="h-2.5 flex-[1_1_240px]" />
+          <div className="font-bold">
+            <Txt n={16} />
+          </div>
+        </section>
+
+        <section className="panel-plain p-[22px]">
+          <h2 className="mb-3.5 font-display text-base tracking-[3px] text-cyan">SÉANCES // CETTE SEMAINE</h2>
+          <div className="pt-[35px]">
+            {times(2, (i) => (
+              <div key={i} className="flex h-[51px] items-center border-t border-line-soft px-2">
+                <Block className="h-3.5 w-full" />
+              </div>
+            ))}
+          </div>
+        </section>
+      </Loading>
     </main>
   );
 }
