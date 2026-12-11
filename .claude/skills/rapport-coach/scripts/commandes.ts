@@ -20,7 +20,6 @@ type Draft = {
   watchouts: string[];
   score: number | null;
   nextWeekPlan: PlannedDay[];
-  notes: Record<string, string>;
 };
 
 const today = () => parisDay(new Date()).ymd;
@@ -143,7 +142,6 @@ async function read(arg?: string) {
         (s) => `km ${s.km}${s.distanceM < 950 ? ` (${Math.round(s.distanceM)} m)` : ""} : ${formatPace(s.durationS / (s.distanceM / 1000))} /km, ${s.avgHr ?? "?"} bpm`,
       ),
       ressenti: f && { effortSur5: f.effort, douleurSur2: f.pain, zone: f.painArea, note: f.note },
-      compteRenduActuel: a.claudeNote,
     })),
     prevu: week?.sessions.map(planned) ?? null,
     semaineSuivante: {
@@ -213,27 +211,22 @@ async function check(d: Draft) {
       remarks.push(`nextWeekPlan : jours ${key(d.nextWeekPlan)}, alors que le plan prévoit ${key(next.sessions)}.`);
     }
   }
-
-  const rows = await runsOf(d.semaine);
-  const ids = rows.map((r) => String(r.a.id));
-  for (const id of ids) text(d.notes?.[id], `notes["${id}"]`);
-  for (const id of Object.keys(d.notes ?? {})) if (!ids.includes(id)) errors.push(`notes["${id}"] : cette séance n'est pas dans la semaine.`);
-  return { errors, remarks, rows };
+  return { errors, remarks };
 }
 
 async function save(d: Draft, replace: boolean, dry: boolean) {
-  const { errors, remarks, rows } = await check(d);
+  const { errors, remarks } = await check(d);
   remarks.forEach((r) => console.log(`Remarque — ${r}`));
   if (errors.length) throw new Error(`À corriger :\n- ${errors.join("\n- ")}`);
   const old = await existing(d.semaine);
   if (dry) {
-    console.log(`Brouillon correct : ${rows.length} compte(s) rendu(s).${old ? " Un rapport existe déjà : --remplacer sera nécessaire." : ""} Rien n'a été enregistré.`);
+    console.log(`Brouillon correct.${old ? " Un rapport existe déjà : --remplacer sera nécessaire." : ""} Rien n'a été enregistré.`);
     return;
   }
   if (old && !replace) throw new Error("Un rapport existe déjà pour cette semaine. Après accord de l'utilisateur, relancer avec --remplacer.");
 
   const values = {
-    stats: await statsOf(d.semaine, rows),
+    stats: await statsOf(d.semaine, await runsOf(d.semaine)),
     summary: d.summary.trim(),
     body: d.body.trim(),
     strengths: d.strengths,
@@ -244,17 +237,11 @@ async function save(d: Draft, replace: boolean, dry: boolean) {
     style: "detaille" as const,
     generatedAt: new Date(),
   };
-  // Tout ou rien : pas de rapport sans ses comptes rendus.
-  await db.transaction(async (tx) => {
-    await tx
-      .insert(weeklyReports)
-      .values({ weekStart: d.semaine, ...values })
-      .onConflictDoUpdate({ target: weeklyReports.weekStart, set: values });
-    for (const { a } of rows) {
-      await tx.update(activities).set({ claudeNote: d.notes[a.id].trim(), updatedAt: new Date() }).where(eq(activities.id, a.id));
-    }
-  });
-  console.log(`Publié : https://coach-20.vercel.app/rapports/${d.semaine} (${rows.length} compte(s) rendu(s)).`);
+  await db
+    .insert(weeklyReports)
+    .values({ weekStart: d.semaine, ...values })
+    .onConflictDoUpdate({ target: weeklyReports.weekStart, set: values });
+  console.log(`Publié : https://coach-20.vercel.app/rapports/${d.semaine}`);
 }
 
 export async function main(args: string[]) {

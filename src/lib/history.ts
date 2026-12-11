@@ -30,7 +30,6 @@ export type RunDetail = HistoryRun & {
   elevationGainM: number | null;
   avgCadence: number | null;
   hrZones: { z1: number; z2: number; z3: number; z4: number; z5: number } | null;
-  claudeNote: string | null;
 };
 
 /** Toutes les courses, de la plus récente à la plus ancienne. */
@@ -66,7 +65,6 @@ export async function getRun(id: number): Promise<RunDetail | null> {
       elevationGainM: activities.elevationGainM,
       avgCadence: activities.avgCadence,
       hrZones: activities.hrZones,
-      claudeNote: activities.claudeNote,
     })
     .from(activities)
     .where(eq(activities.id, id));

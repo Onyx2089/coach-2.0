@@ -33,9 +33,8 @@ Utiliser le skill `/rapport-coach` (`.claude/skills/rapport-coach/`) : son scrip
 
 1. Lire les séances dans `activities`, les ressentis dans `session_feedback` et ce que le plan prévoyait.
 2. Écrire le rapport dans `weekly_reports` (upsert sur `week_start`), au format de `src/lib/reports.ts` (`stats`, `next_week_plan`), avec `model = 'claude-opus-5-5 (Claude Code, hors API)'`. Contenu : bilan, points forts, points à surveiller, programme de la semaine suivante.
-3. Écrire aussi le compte rendu de **toutes** les séances de la semaine dans `activities.claude_note` : 3 à 5 phrases (ce qui était prévu, ce qui a été couru, splits et zones FC, ressenti, un conseil concret). La synchro ne l'écrase pas ; il s'affiche dans Rapports, Séance et Historique.
 
-Le corps du rapport donne la vue d'ensemble, sans répéter chaque séance.
+Le corps du rapport donne la vue d'ensemble, sans répéter chaque séance : elles ont déjà leur compte rendu automatique. Claude n'en écrit plus par séance.
 
 ## 4. Écrans
 
@@ -50,7 +49,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 | `/nutrition` | Formulaire (séance, durée, temps pour manger) et quoi manger avant, pendant, après ; banque d'aliments ; dernière sortie |
 | `/rapports/AAAA-MM-JJ` | Rapport d'une semaine (daté du lundi). Régénérer, Envoyer par mail et la question à Claude sont désactivés |
 | `/historique?type=…&seance=…` | Séances filtrables, correction du type |
-| `/seance/<id>` | Carte, courbes, splits, zones FC, compte rendu automatique, compte rendu de Claude, ressenti |
+| `/seance/<id>` | Carte, courbes, splits, zones FC, compte rendu automatique, ressenti |
 | `/ressenti?seance=<id>` | Noter une séance (par défaut la dernière). Pas dans le menu : s'ouvre depuis Séance et le rappel du Dashboard |
 | `/progression?vue=objectif\|forme\|regularite&periode=3m\|6m\|1a` | Trois onglets avec un chiffre clé chacun, tous chargés d'un coup. Objectif : route vers la course, temps estimés. Forme : VO2max, allure en endurance, forme / fatigue. Régularité : jours de course, totaux, mois comparés. `/stats` y redirige |
 | `/records?succes=debloques\|en-cours` | Records personnels et succès |
@@ -79,7 +78,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 - Sur 7 jours, une douleur, deux fois la même gêne ou deux séances faciles ressenties dures déclenchent l'ajustement, avant la règle de volume. Seuls les ressentis notés depuis la dernière réponse comptent.
 
 **Compte rendu automatique** (`training/session-report.ts`, écran Séance)
-- Règles fixes, sans IA, calculées à la lecture, rien n'est enregistré : résumé, points forts, points à améliorer (3 au plus), **un seul** conseil et les repères de la prochaine séance (du plan pour la dernière course), puis le détail (prévu, cœur, déroulé, foulée, effet Garmin, comparaison, contexte, ressenti), replié sur téléphone. Une partie sans donnée n'apparaît pas. Distinct du compte rendu de Claude (`claude_note`), affiché seulement s'il existe.
+- Règles fixes, sans IA, calculées à la lecture, rien n'est enregistré : résumé, points forts, points à améliorer (3 au plus), **un seul** conseil et les repères de la prochaine séance (du plan pour la dernière course), puis le détail (prévu, cœur, déroulé, foulée, effet Garmin, comparaison, contexte, ressenti), replié sur téléphone. Une partie sans donnée n'apparaît pas.
 - Séance facile à plus de 30 % en zones 4 et 5 : simple remarque si la fréquence moyenne dépasse de 5 bpm au plus le début de la zone 4, alerte au-delà (`easyWarning` dans `training/analysis.ts`, aussi sur l'écran Plan).
 
 **Nutrition** (`nutrition.ts`, `training/foods.ts`)
@@ -117,7 +116,7 @@ Rien n'est stocké pour Zones, Nutrition, Progression et Records : tout est calc
 ## 6. Données
 
 Le schéma commenté est dans `src/db/schema.ts`. À savoir en plus :
-- La synchro **réécrit** `activities`, sauf `type` (corrigé à la main) et `claude_note`. Toute autre saisie va dans une autre table, comme `session_feedback`.
+- La synchro **réécrit** `activities`, sauf `type` (corrigé à la main). Toute autre saisie va dans une autre table, comme `session_feedback`.
 - Pas utilisés : les tables `achievements` et `coach_messages`, les colonnes `planned_sessions.status` et `activity_id`.
 
 **Synchro Garmin** (`src/lib/garmin/`) : bouton Synchroniser et cron quotidien `/api/cron/sync` (4 h UTC). Le détail des séances sans `streams` est récupéré dans la limite de 35 s par synchro, le reste à la suivante (`details.ts` : splits, courbes d'environ 300 points, tracé encodé).
@@ -143,4 +142,4 @@ Le schéma commenté est dans `src/db/schema.ts`. À savoir en plus :
 À faire seulement quand l'utilisateur le demande.
 
 1. **Rapports automatiques** : appel à l'API Claude (`ANTHROPIC_API_KEY`), cron du lundi matin (Vercel Hobby : une exécution par jour au plus, dans une fenêtre d'une heure), envoi par mail, notification ou Notion. Garder le format de `src/lib/reports.ts`.
-2. **Hébergement en France** : Vercel tourne à Washington (`iad1`) et Supabase en Irlande (`eu-west-1`), soit environ 80 ms par requête. Nouveau projet Supabase à Paris (`eu-west-3`), `npm run db:migrate`, **copie des données** (la synchro Garmin ne ramène que les séances : copier aussi rapports, `claude_note`, types corrigés, courses, plan, ressentis et réglages), `"regions": ["cdg1"]` dans `vercel.json`, nouvelle `DATABASE_URL` sur Vercel, puis suppression de l'ancien projet.
+2. **Hébergement en France** : Vercel tourne à Washington (`iad1`) et Supabase en Irlande (`eu-west-1`), soit environ 80 ms par requête. Nouveau projet Supabase à Paris (`eu-west-3`), `npm run db:migrate`, **copie des données** (la synchro Garmin ne ramène que les séances : copier aussi rapports, types corrigés, courses, plan, ressentis et réglages), `"regions": ["cdg1"]` dans `vercel.json`, nouvelle `DATABASE_URL` sur Vercel, puis suppression de l'ancien projet.

@@ -208,13 +208,6 @@ function Detail({ run }: { run: RunDetail }) {
         <HrZones zones={run.hrZones} />
       </div>
 
-      {run.claudeNote && (
-        <p className="border-l-[3px] border-pink bg-pink/[0.07] px-3.5 py-3 leading-snug whitespace-pre-line">
-          <strong className="tracking-[1px] text-pink">CLAUDE // </strong>
-          {run.claudeNote}
-        </p>
-      )}
-
       <OwnerOnly>
         <RunTypeForm id={run.id} type={run.type} className="border-t border-line pt-4" />
       </OwnerOnly>

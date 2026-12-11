@@ -89,8 +89,6 @@ export const activities = pgTable(
     streams: jsonb("streams"),
     /** Réponse brute de l'API Garmin, pour pouvoir recalculer plus tard. */
     raw: jsonb("raw"),
-    /** Courte analyse de la séance par Claude. */
-    claudeNote: text("claude_note"),
     ...timestamps,
   },
   (t) => [

@@ -133,7 +133,7 @@ export async function syncGarmin({ days = 14 }: { days?: number } = {}): Promise
   if (runs.length) {
     const races = await db.select({ date: goals.raceDate, distanceM: goals.distanceM }).from(goals);
     const rows = runs.map((a) => toActivityRow(a, races));
-    // On ne réécrit pas `type` ni `claude_note` : ils peuvent avoir été corrigés ou enrichis.
+    // On ne réécrit pas `type` : il peut avoir été corrigé à la main.
     const res = await db
       .insert(activities)
       .values(rows)

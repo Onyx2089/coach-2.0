@@ -21,7 +21,6 @@ export type RunPage = {
   elevationGainM: number | null;
   avgCadence: number | null;
   hrZones: RunDetail["hrZones"];
-  claudeNote: string | null;
   splits: (KmSplit & { paceSPerKm: number })[];
   /** Tracé projeté dans un repère 0..1 (x vers l'est, y vers le sud), proportions respectées. */
   track: { points: [number, number][]; aspect: number } | null;
@@ -54,7 +53,6 @@ export async function getRunPage(id: number): Promise<RunPage | null> {
     elevationGainM: r.elevationGainM,
     avgCadence: r.avgCadence,
     hrZones: r.hrZones as RunDetail["hrZones"],
-    claudeNote: r.claudeNote,
     splits,
     track: coords.length ? projectTrack(coords) : null,
     coords,

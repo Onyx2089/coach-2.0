@@ -39,7 +39,7 @@ export type ReportListItem = {
   sessions: number;
 };
 
-/** Une séance de la semaine et son compte rendu (`activities.claude_note`). */
+/** Une séance de la semaine. */
 export type ReportRun = {
   id: number;
   startedAt: Date;
@@ -48,7 +48,6 @@ export type ReportRun = {
   durationS: number;
   avgPaceSPerKm: number | null;
   avgHr: number | null;
-  note: string | null;
 };
 
 export type Report = {
@@ -91,7 +90,6 @@ function weekRuns(weekStart: string): Promise<ReportRun[]> {
       durationS: activities.durationS,
       avgPaceSPerKm: activities.avgPaceSPerKm,
       avgHr: activities.avgHr,
-      note: activities.claudeNote,
     })
     .from(activities)
     .where(

@@ -254,7 +254,7 @@ function ReportView({ report }: { report: Report }) {
   );
 }
 
-/** Compte rendu de chaque séance de la semaine. */
+/** Chiffres de chaque séance de la semaine ; le détail est sur son écran. */
 function Runs({ runs }: { runs: ReportRun[] }) {
   return (
     <section>
@@ -273,15 +273,6 @@ function Runs({ runs }: { runs: ReportRun[] }) {
                 {r.avgPaceSPerKm !== null && ` · ${formatPace(r.avgPaceSPerKm)} /km`}
                 {r.avgHr !== null && ` · ${r.avgHr} bpm`}
               </p>
-              {r.note ? (
-                r.note.split(/\n\s*\n/).map((p, i) => (
-                  <p key={i} className="text-lg leading-normal">
-                    {p}
-                  </p>
-                ))
-              ) : (
-                <p className="text-ink-soft">Pas encore de compte rendu pour cette séance.</p>
-              )}
               <Link href={`/seance/${r.id}`} className="inline-flex min-h-11 items-center self-start">
                 Voir la séance ›
               </Link>
@@ -382,9 +373,6 @@ function ReportsSkeleton() {
                     </p>
                     <p>
                       <Txt n={44} />
-                    </p>
-                    <p className="text-lg leading-normal">
-                      <Txt n={380} />
                     </p>
                     <p className="inline-flex min-h-11 items-center">
                       <Txt n={15} />
